@@ -316,25 +316,28 @@
 .rpt-table {
   width:100%;
   border-collapse:collapse;
-  font-size:.87rem;
-  min-width:840px;
+  font-size:.82rem;
+  min-width:0;
+  table-layout:fixed;
 }
 .rpt-table th {
   text-align:left;
-  padding:9px 18px;
-  font-size:.65rem;
-  letter-spacing:.09em;
+  padding:9px 10px;
+  font-size:.62rem;
+  letter-spacing:.05em;
   text-transform:uppercase;
   color:var(--muted);
   font-weight:700;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
   border-top:1px solid var(--line);
   border-bottom:1px solid var(--line);
 }
 .rpt-table td {
-  padding:11px 18px;
+  padding:10px;
   border-bottom:1px solid var(--line);
   vertical-align:middle;
+  overflow-wrap:anywhere;
 }
 .rpt-table th.act,.rpt-table td.rpt-rowact {
   text-align:right;
@@ -376,6 +379,18 @@ tbody.closed .rpt-gbtn .ico {
   color:var(--muted);
   font-weight:600;
   font-size:.77rem;
+  white-space:nowrap;
+  padding:3px 10px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:rgba(255,255,255,.06);
+}
+/* clear gap between status sections so they don't look like one table */
+.rpt-table tbody.rpt-grp + tbody.rpt-grp .rpt-ghead td {
+  border-top:14px solid var(--panel);
+}
+.rpt-table tbody.rpt-grp .rpt-ghead td {
+  padding:14px 18px;
 }
 .rpt-animal b {
   display:block;

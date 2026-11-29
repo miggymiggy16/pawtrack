@@ -389,9 +389,16 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
 .vm-count{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:999px;background:rgba(163,160,149,.16);border:1px solid var(--line);color:var(--muted)}
 .vm-list .empty{padding:30px 22px}
 .vm-table.table-wrap{border-radius:0;border-width:1px 0 0 0}
-.vm-table table{min-width:0}
-.vm-table th{padding:10px 18px}
-.vm-table td{padding:10px 18px;height:62px}
+.vm-table table{min-width:0;table-layout:fixed}
+.vm-table th{padding:10px 14px}
+.vm-table td{padding:10px 14px;height:62px}
+/* Status and Actions sit close together on the right */
+.vm-table th:nth-child(1),.vm-table td:nth-child(1){width:24%}
+.vm-table th:nth-child(2),.vm-table td:nth-child(2){width:20%}
+.vm-table th:nth-child(3),.vm-table td:nth-child(3){width:15%}
+.vm-table th:nth-child(4),.vm-table td:nth-child(4){width:15%}
+.vm-table th:nth-child(5),.vm-table td:nth-child(5){width:13%;text-align:right;padding-right:12px}
+.vm-table th:nth-child(6),.vm-table td:nth-child(6){width:9%;text-align:left;padding-left:12px;padding-right:16px}
 .vm-animal{display:flex;align-items:center}
 .vm-animal a{display:flex;align-items:center;gap:12px;color:var(--white);text-decoration:none} .vm-animal a:hover{color:var(--light)}
 .vm-av{width:36px;height:36px;border-radius:50%;background:var(--royal);border:1px solid var(--light);display:grid;place-items:center;font-weight:700;flex:none}
@@ -1028,8 +1035,11 @@ a.kpi:hover{filter:brightness(1.1)}
 .nav .nav-badge{position:absolute;top:4px;right:8px;margin:0;min-width:18px;height:18px;padding:0 5px;font-size:.62rem;font-style:normal;border:2px solid var(--rail);
   transition:top .18s ease,right .18s ease}
 
-/* hovering the rail opens it up and shows the name of every item */
+/* hovering the rail opens it up and shows the name of every item.
+   All page content shifts with it so nothing is covered — system-wide. */
 .sidebar:hover{width:248px}
+.main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,transform .25s ease}
+.app:has(.sidebar:hover) .main{margin-left:248px}
 .sidebar:hover .brand{justify-content:flex-start}
 .sidebar:hover .brand span:not(.logo-img){display:block}
 .sidebar:hover .nav a,.sidebar:hover .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left;font-size:.85rem}
@@ -1297,9 +1307,10 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
   .sidebar{width:270px;transform:translateX(-102%);transition:transform .25s ease;z-index:1200;box-shadow:8px 0 40px rgba(0,0,0,.5)}
   .sidebar.open{transform:none}
   .sidebar:hover{width:270px}
-  /* push the page along with the sidebar so they never overlap */
+  /* push the page along with the sidebar so they never overlap (all modules) */
   .main,.mobile-head,.mobile-nav{transition:transform .25s ease}
   body.menu-open .main,body.menu-open .mobile-head,body.menu-open .mobile-nav{transform:translateX(270px)}
+  body.menu-open{overflow-x:hidden}
   .sidebar .brand{justify-content:flex-start}
   .sidebar .brand span:not(.logo-img){display:block}
   .sidebar .nav a,.sidebar .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left;font-size:.85rem}
@@ -1606,7 +1617,7 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
 
 /* ===== Centered form popup (Register Animal, Add Vaccination) ===== */
 html.fm-open{overflow:hidden}
-.fm-dialog{width:min(1000px,calc(100vw - 32px));max-width:min(1000px,calc(100vw - 32px));max-height:calc(100vh - 48px);margin:auto;padding:0;
+.fm-dialog{width:min(1120px,calc(100vw - 24px));max-width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 40px);margin:auto;padding:0;
   border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);
   box-shadow:0 30px 80px rgba(6,14,30,.45);overflow:hidden}
 .fm-dialog:not([open]){display:none}
@@ -1631,6 +1642,19 @@ html.fm-open{overflow:hidden}
 .fm-body .chart-box{height:300px}
 .fm-body .chart-box.tall{height:360px}
 .fm-body .rpt-section h3{margin-top:0}
+/* Report tables fit the modal — no horizontal scroll, text wraps */
+.fm-body .table-wrap{overflow-x:visible;overflow-y:visible}
+.fm-body .table-wrap table{min-width:0;width:100%;table-layout:fixed;font-size:.82rem}
+.fm-body .table-wrap th,
+.fm-body .table-wrap td{
+  padding:9px 10px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  vertical-align:top;
+}
+.fm-body .table-wrap th{font-size:.68rem;line-height:1.3}
+.fm-body .table-wrap td a{overflow-wrap:anywhere}
 .fm-body .page-head,
 .fm-body .ef-head{display:none}
 .fm-body .form-section{margin-bottom:18px}

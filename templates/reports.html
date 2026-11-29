@@ -116,9 +116,9 @@
         {% else %}<td>{{ c }}</td>
         {% endif %}{% endfor %}
         <td class="rpt-rowact">
-          {% if vax_kind and m.notify and can('animals.edit') and row[st_idx] in ('Overdue','Due Today','Upcoming') %}
+          {% if vax_kind and row[st_idx] == 'Overdue' and m.notify and can('animals.edit') %}
             <a class="rpt-btn" href="{{ m.notify }}">Remind</a>
-          {% else %}
+          {% elif not vax_kind or row[st_idx] == 'Completed' %}
             <a class="rpt-btn ghost" href="{{ m.href }}" data-modal-form data-modal-title="Record Details">View</a>
           {% endif %}
         </td>
