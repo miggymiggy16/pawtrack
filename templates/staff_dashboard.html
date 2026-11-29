@@ -9,7 +9,7 @@
 {% block content %}
 <div class="sdb-head">
   <div><h1>Overview</h1><p>{{ today|fmt_date }}</p></div>
-  <div class="sdb-actions"><a class="btn" href="{{ url_for('animal_new') }}" data-animal-modal>{{ icon('plus') }}Register animal</a><a class="btn ghost" href="{{ url_for('vaccination_new') }}">{{ icon('shield') }}Record vaccination</a></div>
+  <div class="sdb-actions"><a class="btn" href="{{ url_for('animal_new') }}" data-modal-form data-modal-title="Register animal">{{ icon('plus') }}Register animal</a><a class="btn ghost" href="{{ url_for('vaccination_new') }}" data-modal-form data-modal-title="Add vaccination">{{ icon('shield') }}Record vaccination</a></div>
 </div>
 {% if problems %}<div class="notice warn" role="alert">Some data could not be loaded ({{ problems|join(', ') }}).</div>{% endif %}
 
@@ -36,7 +36,7 @@
         <a class="sdb-av sp-{{ (r.animal.species or 'other')|lower }}" href="{{ url_for('animal_view', animal_id=r.animal_id) }}" aria-label="{{ r.animal.animal_name }}">{{ (r.animal.species or '?')[:1]|upper }}</a>
         <span class="sdb-main"><a href="{{ url_for('animal_view', animal_id=r.animal_id) }}"><b>{{ r.animal.animal_name }}</b></a><small>{{ r.animal_id }} &middot; {{ r.vaccine_name }}</small></span>
         <span class="sdb-when {{ 'soon' if sev == 'Soon' }}"><b>{{ late }} day{{ 's' if late != 1 }} late</b><small>{{ sev }}</small></span>
-        <a class="btn sm" href="{{ url_for('vaccination_new', animal_id=r.animal_id) }}">Record</a>
+        <a class="btn sm" href="{{ url_for('vaccination_new', animal_id=r.animal_id) }}" data-modal-form data-modal-title="Add vaccination">Record</a>
       </li>
       {% endfor %}
     </ol>
@@ -120,7 +120,7 @@
         <a class="sdb-av sp-{{ (r.animal.species or 'other')|lower }}" href="{{ url_for('animal_view', animal_id=r.animal_id) }}" aria-label="{{ r.animal.animal_name }}">{{ (r.animal.species or '?')[:1]|upper }}</a>
         <span class="sdb-main"><a href="{{ url_for('animal_view', animal_id=r.animal_id) }}"><b>{{ r.animal.animal_name }}</b></a><small>{{ r.animal_id }} &middot; {{ r.vaccine_name }}</small></span>
         <span class="sdb-when"><b>{% if r.days == 0 %}Today{% else %}in {{ r.days }}d{% endif %}</b><small>{% if r.status == 'Due Today' %}Due today{% else %}Upcoming{% endif %}</small></span>
-        <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=r.animal_id) }}">Record</a>
+        <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=r.animal_id) }}" data-modal-form data-modal-title="Add vaccination">Record</a>
       </li>
       {% endfor %}
     </ul>
@@ -149,7 +149,7 @@
         <li class="sdb-row simple up">
           <a class="sdb-av sp-{{ (a.species or 'other')|lower }}" href="{{ url_for('animal_view', animal_id=a.animal_id) }}" aria-label="{{ a.animal_name }}">{{ (a.species or '?')[:1]|upper }}</a>
           <span class="sdb-main"><a href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><b>{{ a.animal_name }}</b></a><small>{{ a.animal_id }}</small></span>
-          <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=a.animal_id) }}">Record</a>
+          <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=a.animal_id) }}" data-modal-form data-modal-title="Add vaccination">Record</a>
         </li>
         {% endfor %}
       </ul>

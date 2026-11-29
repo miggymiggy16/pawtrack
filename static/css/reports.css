@@ -342,6 +342,19 @@
 .rpt-table th.act,.rpt-table td.rpt-rowact {
   text-align:right;
 }
+/* Status (2nd-last) and Action (last) sit close together on the right */
+.rpt-table thead tr th:nth-last-child(2),
+.rpt-table tbody tr.rpt-row td:nth-last-child(2){
+  text-align:right;
+  padding-right:4px;
+  width:14%;
+}
+.rpt-table thead tr th:last-child,
+.rpt-table tbody tr.rpt-row td:last-child{
+  text-align:left;
+  padding-left:4px;
+  width:14%;
+}
 .rpt-table tbody.rpt-grp tr.rpt-row:hover td {
   background:rgba(255,255,255,.03);
 }

@@ -245,7 +245,7 @@
               <td>{{ r.date_administered|fmt_date }}</td>
               <td>{{ r.next_due_date|fmt_date if r.next_due_date else '-' }}</td>
               <td><span class="an-vax st-{{ r.status|slug }}">{{ r.status }}</span></td>
-              <td class="an-vact"><a href="{{ url_for('vaccination_edit', vacc_id=r.vaccination_id) }}">Edit</a></td>
+              <td class="an-vact"><a href="{{ url_for('vaccination_edit', vacc_id=r.vaccination_id) }}" data-modal-form data-modal-title="Edit vaccination">Edit</a></td>
             </tr>{% endfor %}</tbody>
           </table></div>
           {% else %}<p class="an-muted">No vaccinations recorded for this animal yet.</p>{% endif %}
