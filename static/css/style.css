@@ -1039,7 +1039,7 @@ a.kpi:hover{filter:brightness(1.1)}
    All page content shifts with it so nothing is covered — system-wide. */
 .sidebar:hover{width:248px}
 .main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,transform .25s ease}
-.app:has(.sidebar:hover) .main{margin-left:248px}
+.app:has(.sidebar:hover) .main{margin-left:calc(248px + 10px + 18px)}
 .sidebar:hover .brand{justify-content:flex-start}
 .sidebar:hover .brand span:not(.logo-img){display:block}
 .sidebar:hover .nav a,.sidebar:hover .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left;font-size:.85rem}
@@ -1749,7 +1749,7 @@ body{
   backdrop-filter:blur(5px) saturate(115%);
   -webkit-backdrop-filter:blur(5px) saturate(115%);
 }
-.main{margin-left:calc(var(--rail-w) + 28px);height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.main{margin-left:calc(var(--rail-w) + 10px + 18px);height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 .main::-webkit-scrollbar{width:10px}
 .main::-webkit-scrollbar-thumb{background:rgba(15,36,80,.18);border-radius:99px;border:3px solid transparent;background-clip:content-box}
 :root[data-theme="dark"] .main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);background-clip:content-box}
