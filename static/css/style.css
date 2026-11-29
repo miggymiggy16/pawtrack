@@ -1757,7 +1757,9 @@ body{
 .pos-page .main{height:100%;overflow:hidden}
 
 /* the rail floats inside the window — solid so content never shows through */
-.sidebar{top:10px;left:10px;height:calc(100% - 20px);border:1px solid rgba(255,255,255,.10);border-radius:20px;
+.sidebar{top:calc(var(--shell-gap) + 10px);left:calc(var(--shell-gap) + 10px);
+  height:calc(100vh - (var(--shell-gap) * 2) - 20px);
+  border:1px solid rgba(255,255,255,.10);border-radius:20px;
   background:linear-gradient(180deg,#142A47 0%,#07121F 100%);box-shadow:0 24px 44px -26px rgba(4,15,34,.9);overflow:hidden}
 :root[data-theme="light"] .sidebar{background:linear-gradient(180deg,#143763 0%,#0A2140 100%);border-color:rgba(255,255,255,.12)}
 
