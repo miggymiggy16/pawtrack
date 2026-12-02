@@ -1026,7 +1026,7 @@ a.kpi:hover{filter:brightness(1.1)}
 /* ---------- left rail: logo + icons only, opens on hover to name every item ---------- */
 .app{grid-template-columns:minmax(0,1fr)}
 .sidebar{position:fixed;top:0;left:0;height:100vh;width:var(--rail-w);padding:14px 10px 14px;gap:10px;align-items:stretch;
-  background:var(--rail);border-right:1px solid var(--line);overflow:visible;z-index:30;transition:width .18s ease}
+  background:var(--rail);border-right:1px solid var(--line);overflow:visible;z-index:50;transition:width .18s ease}
 .main{margin-left:var(--rail-w)}
 .brand{display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 0 10px;min-height:62px}
 .brand svg,.brand .logo-img{width:48px;height:48px;border-radius:50%;flex:none}
@@ -1053,17 +1053,27 @@ a.kpi:hover{filter:brightness(1.1)}
    All page content shifts with it so nothing is covered — system-wide. */
 .sidebar:hover{width:248px}
 .main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,transform .25s ease}
-.app:has(.sidebar:hover) .main{margin-left:calc(248px + 10px + 18px)}
+.app:has(.sidebar:hover) .content,.app:has(.sidebar:hover) .footer{margin-left:calc(248px + 10px + 18px)}
 .sidebar:hover .brand{justify-content:flex-start}
 .sidebar:hover .brand span:not(.logo-img){display:block}
 .sidebar:hover .nav a,.sidebar:hover .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left;font-size:.85rem}
 .sidebar:hover .nav a span,.sidebar:hover .nav button span{display:block}
 .sidebar:hover .nav .nav-badge{top:50%;right:12px;transform:translateY(-50%)}
-.rail-user{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.66rem;font-weight:600;text-align:center}
-.rail-user small{font-size:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rail-user .avatar{width:46px;height:46px;font-size:1.05rem;border:3px solid var(--royal);background:var(--light);color:var(--navy)}
-:root[data-theme="light"] .rail-user .avatar{background:var(--royal);color:#fff;border-color:#ECE9E2}
-.rail-user:hover{color:var(--white)}
+/* account chip pinned to the bottom of the rail; its menu opens to the right */
+.sidebar > .profile-menu{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:center}
+.sidebar .profile-menu summary{flex-direction:column;gap:4px;justify-content:center;width:100%;padding:2px 0;text-align:center;color:var(--muted);font-size:.66rem;font-weight:600}
+/* blue avatar in both themes: royal fill, white initial, a light ring to lift it off the rail */
+.sidebar .profile-menu .avatar{width:46px;height:46px;font-size:1.05rem;border:3px solid rgba(255,255,255,.35);background:var(--royal);color:#fff}
+:root[data-theme="light"] .sidebar .profile-menu .avatar{background:var(--royal);color:#fff;border-color:#ECE9E2}
+.sidebar .profile-menu summary:hover{color:var(--white)}
+.sidebar .profile-menu summary:hover .avatar{border-color:var(--info)}
+/* the name only has room once the rail opens on hover */
+.sidebar .profile-menu .who-name{display:none}
+.sidebar:hover .profile-menu summary{flex-direction:row;justify-content:flex-start;gap:12px;padding:4px}
+.sidebar:hover .profile-menu .who-name{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:.85rem;color:var(--white)}
+.sidebar .pm-pop{left:calc(100% + 8px);right:auto;top:auto;bottom:0;z-index:60}
+/* the rail clips its own content, so let the open account menu escape it */
+.sidebar:has(.profile-menu[open]){overflow:visible}
 
 /* ---------- top bar ---------- */
 .topbar{height:var(--topbar-h);padding:0 28px;gap:16px;background:var(--surface)}
@@ -1318,7 +1328,8 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
 @media(max-width:900px){
   .app{grid-template-columns:1fr}
   .main{margin-left:0}
-  .sidebar{width:270px;transform:translateX(-102%);transition:transform .25s ease;z-index:1200;box-shadow:8px 0 40px rgba(0,0,0,.5)}
+  .app .content,.app .footer{margin-left:0}
+  .app .sidebar{width:270px;top:0;height:100vh;border-radius:0;transform:translateX(-102%);transition:transform .25s ease;z-index:1200;box-shadow:8px 0 40px rgba(0,0,0,.5)}
   .sidebar.open{transform:none}
   .sidebar:hover{width:270px}
   /* push the page along with the sidebar so they never overlap (all modules) */
@@ -1329,7 +1340,7 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
   .sidebar .brand span:not(.logo-img){display:block}
   .sidebar .nav a,.sidebar .nav button{flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;text-align:left;font-size:.85rem}
   .sidebar .nav a span,.sidebar .nav button span{display:block}
-  .topbar{padding:0 14px;height:60px}
+  .app .topbar{padding:0 14px;height:60px}
   .tb-clock span{display:none}
   .content{padding:20px 16px 50px}
   .pos-page .app,.pos-page .main{height:auto;overflow:visible}
@@ -1636,7 +1647,7 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
   body .sidebar,body .menu-btn{display:none!important}
   .main{margin-left:0!important}
   .app{grid-template-columns:1fr!important}
-  .content{padding-bottom:96px!important}
+  .content{padding-bottom:96px!important;margin-left:0!important}
   .footer{display:none!important}
 }
 
@@ -1774,22 +1785,28 @@ body{
   backdrop-filter:blur(5px) saturate(115%);
   -webkit-backdrop-filter:blur(5px) saturate(115%);
 }
-.main{margin-left:calc(var(--rail-w) + 10px + 18px);height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+/* the header runs the full width of the window; the page content clears the rail */
+.main{margin-left:0;height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.content,.footer{margin-left:calc(var(--rail-w) + 10px + 18px)}
+.content{width:auto}
 .main::-webkit-scrollbar{width:10px}
 .main::-webkit-scrollbar-thumb{background:rgba(15,36,80,.18);border-radius:99px;border:3px solid transparent;background-clip:content-box}
 :root[data-theme="dark"] .main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);background-clip:content-box}
 .pos-page .app{height:calc(100vh - var(--shell-gap) * 2);min-height:0}
 .pos-page .main{height:100%;overflow:hidden}
 
-/* the rail floats inside the window — solid so content never shows through */
-.sidebar{top:calc(var(--shell-gap) + 10px);left:calc(var(--shell-gap) + 10px);
-  height:calc(100vh - (var(--shell-gap) * 2) - 20px);
-  border:1px solid rgba(255,255,255,.10);border-radius:20px;
+/* the rail is flush with the window — its top lines up with the header and its
+   bottom with the window edge, with corners that follow the shell radius */
+/* the rail runs the full height of the window and sits in front of the
+   full-width header, so it reaches the top edge and the floor */
+.sidebar{top:0;left:0;
+  height:100%;z-index:110;
+  border:1px solid rgba(255,255,255,.10);border-radius:var(--shell-radius) 0 0 var(--shell-radius);
   background:linear-gradient(180deg,#142A47 0%,#07121F 100%);box-shadow:0 24px 44px -26px rgba(4,15,34,.9);overflow:hidden}
 :root[data-theme="light"] .sidebar{background:linear-gradient(180deg,#143763 0%,#0A2140 100%);border-color:rgba(255,255,255,.12)}
 
 /* top bar: frosted strip that stops at the window edge */
-.topbar{position:sticky;top:0;z-index:100;min-height:72px;background:var(--topbar-bg);border-bottom:1px solid var(--shell-line);border-radius:0 var(--shell-radius) 0 0;
+.topbar{position:sticky;top:0;z-index:100;min-height:72px;padding-left:calc(var(--rail-w) + 10px + 18px + 28px);background:var(--topbar-bg);border-bottom:1px solid var(--shell-line);border-radius:var(--shell-radius) var(--shell-radius) 0 0;
   backdrop-filter:blur(4px) saturate(115%);-webkit-backdrop-filter:blur(4px) saturate(115%)}
 /* content scrolls beneath the fixed topbar, never over it */
 .content{position:relative;z-index:1}
@@ -2474,3 +2491,19 @@ body{
     -webkit-backdrop-filter:blur(10px) saturate(130%)!important;
   }
 }
+
+/* ======================================================================
+   Account menu — frosted glass that floats off the page.
+   Placed last so it wins over the solid control pass above, which
+   otherwise flattens .pm-pop to a plain bordered box in both themes.
+   ====================================================================== */
+:root[data-theme] .sidebar .pm-pop{
+  background:rgba(18,22,30,.58);
+  border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.8),0 2px 10px rgba(0,0,0,.3)}
+:root[data-theme="light"] .sidebar .pm-pop{
+  background:rgba(255,255,255,.66);
+  border-color:rgba(16,32,60,.16);
+  box-shadow:0 26px 52px -26px rgba(15,27,61,.45),0 2px 8px rgba(15,27,61,.10)}
