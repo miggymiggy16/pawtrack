@@ -20,8 +20,13 @@
   font-size: .8rem;
   margin-bottom: 4px;
 }
+/* the theme-wide input rules set a taller padding, which clips the text at 34px */
 .uf-page input,
-.uf-page select {
+.uf-page select,
+:root[data-theme] .uf-page input,
+:root[data-theme] .uf-page select,
+:root[data-theme="light"] .uf-page input,
+:root[data-theme="light"] .uf-page select {
   height: 34px;
   padding: 0 10px;
   font-size: .88rem;

@@ -1,0 +1,70 @@
+/* ===== Vaccination form (Add / Edit) — compact boxes, works as a page and in the pop-up ===== */
+.vf-page .card {
+  padding: 12px 14px;
+}
+.vf-page .form-grid {
+  gap: 0 14px;
+}
+.vf-page .field {
+  margin-bottom: 8px;
+}
+.vf-page .field label {
+  font-size: .8rem;
+  margin-bottom: 3px;
+}
+/* the theme-wide input rules set a taller padding, which clips the text at 34px */
+.vf-page input,
+.vf-page select,
+:root[data-theme] .vf-page input,
+:root[data-theme] .vf-page select,
+:root[data-theme="light"] .vf-page input,
+:root[data-theme="light"] .vf-page select {
+  height: 34px;
+  padding: 0 10px;
+  font-size: .88rem;
+}
+.vf-page textarea {
+  height: 60px;
+  min-height: 60px;
+  padding: 8px 10px;
+  font-size: .88rem;
+}
+.vf-page .field small {
+  font-size: .72rem;
+  line-height: 1.35;
+}
+/* the animal picker is a search box: keep it small instead of a full-width bar */
+.vf-page .combo {
+  max-width: 380px;
+}
+.vf-page .check {
+  margin: 2px 0 10px;
+  font-size: .82rem;
+}
+.vf-page .actions {
+  margin-top: 4px;
+}
+/* the pop-up is narrow and one field per row, like the user form pop-up */
+.fm-dialog.vf-page {
+  width: min(540px, calc(100vw - 24px));
+  max-width: min(540px, calc(100vw - 24px));
+}
+.fm-dialog.vf-page .form-grid {
+  grid-template-columns: 1fr;
+}
+.fm-dialog.vf-page .fm-body {
+  padding: 14px 16px 16px;
+}
+/* the narrow pop-up can be taller than the screen: keep the buttons in reach */
+.fm-dialog.vf-page .fm-body .actions {
+  position: sticky;
+  bottom: -1px;
+  margin-top: 6px;
+  padding: 10px 0 4px;
+  background: var(--panel);
+}
+@media (max-width: 600px) {
+  .vf-page .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

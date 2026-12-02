@@ -121,9 +121,12 @@ def login_face_cancel():
 
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    """Step 1 of password recovery: verify identity and issue a single-use reset link."""
-    if current_user():
-        return redirect(role_home())
+    """Step 1 of password recovery: verify identity and issue a single-use reset link.
+
+    Reachable even while signed in: an administrator testing the flow, or a
+    person recovering a different account, must not be bounced to a dashboard.
+    """
+    local_link = None
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         full_name = request.form.get("full_name", "").strip()
@@ -159,16 +162,23 @@ def forgot_password():
                 else:
                     flash(f"Could not send the email ({err}). Ask an administrator for help.", "error")
             else:
-                flash("Password reset link (valid 15 minutes): " + link, "info")
-        return render_template("forgot_password.html", username=username)
-    return render_template("forgot_password.html")
+                # No mail set up on this machine: show the link on the page so
+                # recovery still works offline.
+                local_link = link
+                flash("No email is set up on this computer, so use the reset link below. "
+                      "It is valid for 15 minutes and works once.", "info")
+        return render_template("forgot_password.html", username=username, reset_link=local_link)
+    return render_template("forgot_password.html", reset_link=None)
 
 
 @app.route("/reset-password/<token>", methods=["GET", "POST"])
 def reset_password(token):
-    """Step 2: consume the signed, single-use token and set a new password."""
-    if current_user():
-        return redirect(role_home())
+    """Step 2: consume the signed, single-use token and set a new password.
+
+    The signed token is the credential, so this page must open even while
+    somebody is signed in on the same browser (an admin testing the flow, or a
+    staff member recovering an account). Signing out is done after a reset.
+    """
     try:
         data = _reset_serializer().loads(token, max_age=RESET_MAX_AGE)
         uid, nonce = data["uid"], data["nonce"]
@@ -195,6 +205,8 @@ def reset_password(token):
                     if u["user_id"] == uid and u.get("reset_nonce") == nonce:
                         u["password_hash"] = generate_password_hash(new)
                         u.pop("reset_nonce", None)      # single use
+            # the old session may belong to this account: start clean
+            session.clear()
             flash("Your password has been reset. Please log in with the new password.", "success")
             return redirect(url_for("login"))
     return render_template("reset_password.html", token=token)

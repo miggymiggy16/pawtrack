@@ -107,6 +107,9 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--royal)}
 .req{color:var(--warn)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
 .filters .field{margin:0}
+/* activity log: a compact search box instead of one stretched across the card */
+.filters.act-search{grid-template-columns:minmax(0,420px) auto;justify-content:start}
+@media(max-width:600px){.filters.act-search{grid-template-columns:1fr}}
 .pw{position:relative} .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--royal);color:#fff;border:0;border-radius:var(--radius-sm);padding:5px 12px;cursor:pointer;font:600 .82rem var(--font)}
 /* login page: eye that shows and hides the password (icon only, no button box) */
 .pw .pw-eye,
@@ -1646,6 +1649,8 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
   /* Hide the left sidebar and its menu button on mobile; bottom nav replaces them */
   body .sidebar,body .menu-btn{display:none!important}
   .main{margin-left:0!important}
+  /* the drawer is gone at this width, so a leftover open state must not shift the page */
+  body.menu-open .main,body.menu-open .mobile-head,body.menu-open .mobile-nav{transform:none!important}
   .app{grid-template-columns:1fr!important}
   .content{padding-bottom:96px!important;margin-left:0!important}
   .footer{display:none!important}
