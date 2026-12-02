@@ -1403,17 +1403,28 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
 .auth-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .auth-actions .btn{margin:0}
 .auth-actions a{margin-left:auto;white-space:nowrap;font-size:.9rem}
-.face-camera{position:relative;width:100%;aspect-ratio:4/3;border-radius:var(--radius-sm);
+.face-camera{position:relative;width:100%;aspect-ratio:1/1;border-radius:var(--radius-sm);
   overflow:hidden;background:rgba(8,20,45,.55);border:1px solid var(--line);margin:10px 0 14px}
 .face-camera video{width:100%;height:100%;object-fit:cover;display:none}
 .face-camera video.live{display:block;transform:scaleX(-1)}
 .face-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
   color:var(--muted);font-size:.9rem;padding:18px}
+/* verification wizard camera: login-sized (~400px) plus a little room */
+#identity .face-camera,#identity .face-actions{max-width:460px;margin-left:auto;margin-right:auto}
 .face-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .face-actions .btn{flex:1;min-width:130px;justify-content:center}
 .face-status{min-height:1.4em;font-size:.88rem;color:var(--muted);margin-top:6px}
 .face-status.ok{color:var(--ok)}
 .face-status.error{color:var(--bad)}
+/* circular face guide — the user centres their face in the ring */
+.face-guide{position:absolute;left:50%;top:50%;width:96%;aspect-ratio:1/1;transform:translate(-50%,-50%);
+  border:3px solid rgba(255,255,255,.65);border-radius:50%;pointer-events:none;z-index:2;transition:border-color .2s,box-shadow .2s;
+  box-shadow:0 0 0 9999px rgba(4,12,28,.28),inset 0 0 24px rgba(0,0,0,.18)}
+.face-guide::after{content:"";position:absolute;inset:18px;border:1px dashed rgba(255,255,255,.4);border-radius:50%}
+.face-guide.ready{border-color:#4CC38A;box-shadow:0 0 0 9999px rgba(4,12,28,.28),0 0 18px rgba(76,195,138,.6),inset 0 0 24px rgba(0,0,0,.18)}
+.face-guide.captured{border-color:var(--light);box-shadow:0 0 0 9999px rgba(4,12,28,.28),0 0 18px rgba(227,181,98,.6),inset 0 0 24px rgba(0,0,0,.18)}
+.face-guide-hint{display:inline-block;margin:8px 0 0;background:rgba(6,18,40,.72);color:#fff;
+  font-size:.74rem;padding:4px 10px;border-radius:999px;white-space:nowrap}
 :root[data-theme="light"] .auth-box{background:var(--panel)}
 :root[data-theme="light"] .face-camera{background:#E8EEF8}
 
@@ -2341,4 +2352,69 @@ body{
   :root[data-theme] body *{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .app,.pos-page .app{height:auto;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;background:#fff;backdrop-filter:none;overflow:visible}
   .main{height:auto;overflow:visible;margin-left:0}
+}
+
+/* activity log pagination */
+.act-pager{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px}
+.act-page{min-width:32px;height:32px;display:inline-grid;place-items:center;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--white);font-size:.8rem;text-decoration:none}
+.act-page:hover{background:var(--surface-2)}
+.act-page.on{background:#4C7BEA;border-color:#4C7BEA;color:#fff}
+.act-gap{color:var(--muted);padding:0 4px}
+
+/* ===== mobile parity with desktop — same theme/components, touch-friendly ===== */
+@media(max-width:700px){
+  .page-head{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
+  .page-head h1{font-size:1.55rem}
+  .page-head .actions{width:100%;flex-direction:column;align-items:stretch;gap:8px}
+  .page-head .actions .btn,.page-head .actions form,.page-head .actions select{width:100%;justify-content:center}
+  .btn{min-height:44px}
+  .card,.dcard,.kpi,.m-card,.sdb-card{min-width:0}
+  .table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin}
+  .form-actions,.st-foot,.sl-filter-btns,.face-actions{flex-direction:column;align-items:stretch}
+  .form-actions .btn,.st-foot .btn,.sl-filter-btns .btn,.face-actions .btn{width:100%;justify-content:center}
+  .act-pager{justify-content:center}
+
+  /* copy desktop glassmorphism to mobile-only components */
+  :root[data-theme] body.mobile-dash .app,
+  :root[data-theme] body.mobile-dash .main,
+  :root[data-theme] body.mobile-dash .content,
+  :root[data-theme] .m-dash,
+  :root[data-theme] .m-dash .m-body,
+  :root[data-theme] .m-dash{background:transparent!important}
+  :root[data-theme] .m-dash .m-kpi,
+  :root[data-theme] .m-dash .m-card,
+  :root[data-theme] .m-dash .m-date,
+  :root[data-theme] .m-dash .m-chip,
+  :root[data-theme] .sdb-card,
+  :root[data-theme] .sdb-kpi,
+  :root[data-theme] .mv-kpi,
+  :root[data-theme] .mv-list-card,
+  :root[data-theme] .mv-item,
+  :root[data-theme] .mv-stat,
+  :root[data-theme] .mv-card,
+  :root[data-theme] .ma-card,
+  :root[data-theme] .ma-kpi{
+    background:rgba(192,205,226,.66)!important;
+    border-color:rgba(255,255,255,.90)!important;
+    box-shadow:0 10px 24px -16px rgba(16,32,60,.28)!important;
+    backdrop-filter:blur(10px) saturate(130%)!important;
+    -webkit-backdrop-filter:blur(10px) saturate(130%)!important;
+  }
+  :root[data-theme="dark"] .m-dash .m-kpi,
+  :root[data-theme="dark"] .m-dash .m-card,
+  :root[data-theme="dark"] .m-dash .m-date,
+  :root[data-theme="dark"] .m-dash .m-chip,
+  :root[data-theme="dark"] .sdb-card,
+  :root[data-theme="dark"] .sdb-kpi,
+  :root[data-theme="dark"] .mv-kpi,
+  :root[data-theme="dark"] .mv-list-card,
+  :root[data-theme="dark"] .mv-item,
+  :root[data-theme="dark"] .mv-stat,
+  :root[data-theme="dark"] .mv-card,
+  :root[data-theme="dark"] .ma-card,
+  :root[data-theme="dark"] .ma-kpi{
+    background:rgba(20,27,42,.12)!important;
+    border-color:rgba(175,205,245,.32)!important;
+    box-shadow:0 10px 24px -18px rgba(0,0,0,.35)!important;
+  }
 }

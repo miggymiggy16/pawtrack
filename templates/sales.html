@@ -108,7 +108,18 @@
     {% endfor %}
     </tbody>
   </table></div>
-  {% if total > rows|length %}<p class="dnote">Showing the latest {{ rows|length }} of {{ total }}. Export CSV contains all {{ total }}.</p>{% endif %}
+  {% if total %}
+  <p class="dnote" style="margin-top:10px">Showing {{ first }}–{{ last }} of {{ total }}. Export CSV contains all {{ total }}.</p>
+  {% if pages > 1 %}
+  <nav class="act-pager" aria-label="Pages">
+    {% if page > 1 %}<a class="btn sm ghost" href="{{ url_for('sales_list', **dict(args, page=page-1)) }}">Previous</a>{% endif %}
+    {% for n in page_links %}
+      {% if n %}<a class="act-page{{ ' on' if n == page }}" href="{{ url_for('sales_list', **dict(args, page=n)) }}">{{ n }}</a>
+      {% else %}<span class="act-gap">…</span>{% endif %}
+    {% endfor %}
+    {% if page < pages %}<a class="btn sm ghost" href="{{ url_for('sales_list', **dict(args, page=page+1)) }}">Next</a>{% endif %}
+  </nav>{% endif %}
+  {% endif %}
   {% else %}
   <div class="sl-empty"><span class="sl-eico">{{ icon('receipt') }}</span>
     <div><b>No sales records found</b><small>Transactions will appear here once a sale is made.</small></div></div>

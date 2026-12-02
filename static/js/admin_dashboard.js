@@ -13,3 +13,70 @@ if (window.matchMedia('(max-width: 700px)').matches && typeof Chart !== 'undefin
   const leg = document.getElementById('mLegend');
   if (leg) { Object.entries(S).forEach(function(e,i){ var colors=['#2E5FD0','#8FB4F4','#1E40AF','#C9D8F5']; leg.insertAdjacentHTML('beforeend','<span class="m-lgi"><i style="background:'+colors[i%4]+'"></i>'+e[0]+'</span>'); }); }
 }
+
+/* ===== Clinic / Sales overview switcher ===== */
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-overview]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-overview-panel]'));
+  var salesReady = false;
+
+  function drawProfit(id, labels, revenue, profit) {
+    var el = document.getElementById(id);
+    if (!el || typeof Chart === 'undefined' || !labels.length) return;
+    var theme = typeof pawTheme === 'function' ? pawTheme() : 'dark';
+    var ui = (typeof PAW_UI !== 'undefined') ? PAW_UI[theme] : {text:'#DCEAFF',grid:'rgba(255,255,255,.14)',line:'#AFCDF5',fill:'rgba(175,205,245,.25)'};
+    new Chart(el, {
+      type: 'bar',
+      data: { labels: labels, datasets: [
+        {label:'Revenue', data:revenue, backgroundColor:ui.line, borderRadius:6},
+        {label:'Profit', data:profit, backgroundColor:ui.fill, borderRadius:6}]},
+      options: {responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:true, position:'bottom'}},
+        scales:{y:{beginAtZero:true, ticks:{precision:0}}, x:{grid:{display:false}}}}
+    });
+  }
+
+  function drawSales() {
+    if (salesReady || !window.PAW_DASH || !PAW_DASH.sales || typeof pawCharts !== 'function' || !pawCharts()) return;
+    var S = PAW_DASH.sales;
+    pawChart('cSalesMonthly', 'bar', S.labels, S.revenue, {label:'Revenue'});
+    pawChart('cSalesDaily', 'bar', S.daily_labels, S.daily_revenue, {label:'Revenue'});
+    pawChart('cSalesPay', 'doughnut', Object.keys(S.payments), Object.values(S.payments));
+    drawProfit('cSalesProfit', S.profit_labels, S.revenue, S.profit);
+    if (window.matchMedia('(max-width:700px)').matches) {
+      pawChart('mSalesMonthly', 'bar', S.labels, S.revenue, {label:'Revenue'});
+      pawChart('mSalesDaily', 'bar', S.daily_labels, S.daily_revenue, {label:'Revenue'});
+      pawChart('mSalesPay', 'doughnut', Object.keys(S.payments), Object.values(S.payments));
+      drawProfit('mSalesProfit', S.profit_labels, S.revenue, S.profit);
+      var leg = document.getElementById('mSalesPayLegend');
+      if (leg) {
+        var colors = ['#2E5FD0','#8FB4F4','#1E40AF','#7EA6F0','#C9D8F5'];
+        Object.keys(S.payments).forEach(function (k, i) {
+          leg.insertAdjacentHTML('beforeend', '<span class="m-lgi"><i style="background:' + colors[i % colors.length] + '"></i>' + k + '</span>');
+        });
+      }
+    }
+    salesReady = true;
+  }
+
+  function resizeSales() {
+    ['cSalesMonthly','cSalesDaily','cSalesProfit','cSalesPay','mSalesMonthly','mSalesDaily','mSalesProfit','mSalesPay'].forEach(function (id) {
+      var el = document.getElementById(id);
+      var chart = (el && typeof Chart !== 'undefined') ? Chart.getChart(el) : null;
+      if (chart) chart.resize();
+    });
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var view = this.getAttribute('data-overview');
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-overview-panel') !== view; });
+      if (view === 'sales') { drawSales(); setTimeout(resizeSales, 0); }
+    });
+  });
+})();

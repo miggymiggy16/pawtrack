@@ -19,6 +19,21 @@ from ..services.pos import (create_sale, filter_sales, pos_catalog,
 from ..storage import edit, get_settings, load, next_id
 
 
+def _page_links(page, pages):
+    """Page numbers to show, with None for gaps."""
+    if pages <= 1:
+        return [1]
+    wanted = {1, pages, page - 1, page, page + 1}
+    wanted = {n for n in wanted if 1 <= n <= pages}
+    links, prev = [], 0
+    for n in sorted(wanted):
+        if n - prev > 1:
+            links.append(None)
+        links.append(n)
+        prev = n
+    return links
+
+
 def _sale_args():
     today = date.today()
     args = {k: request.args.get(k, "").strip() for k in ("date_from", "date_to", "cashier", "payment", "status", "q")}
@@ -97,9 +112,22 @@ def sales_list():
         m = s.get("payment_method")
         if m and m not in payments:
             payments.append(m)
-    return render_template("sales.html", rows=rows[:300], total=len(rows), args=args, cashiers=cashiers,
+    try:
+        page = int(request.args.get("page", "1"))
+    except ValueError:
+        page = 1
+    per_page = 10
+    total = len(rows)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(max(1, page), pages)
+    start = (page - 1) * per_page
+    end = start + per_page
+    return render_template("sales.html", rows=rows[start:end], total=total, args=args, cashiers=cashiers,
                            payments=payments, summary=sale_summary(rows),
-                           show_profit=can("pos.manage"))
+                           show_profit=can("pos.manage"),
+                            page=page, pages=pages, per_page=per_page,
+                            first=start + 1 if total else 0, last=min(end, total),
+                            page_links=_page_links(page, pages))
 
 
 @app.route("/sales/export")

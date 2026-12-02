@@ -7,7 +7,7 @@ from datetime import datetime
 
 from flask import Response, abort, flash, render_template, request
 
-from ..config import CATEGORIES, SPECIES_CHOICES
+from ..config import CATEGORIES, PAYMENT_METHODS, SPECIES_CHOICES
 from ..extensions import app
 from ..helpers import _safe_cell, now_str
 from ..security import permission_required
@@ -38,7 +38,9 @@ def reports():
                            generated=now_str(), report=build_report(kind, args),
                            filters=REPORT_FILTERS[kind], categories=CATEGORIES,
                            species=sorted({a["species"] for a in animals} | set(SPECIES_CHOICES)),
-                           vaccines=sorted({v["vaccine_name"] for v in load("vaccinations")}))
+                           vaccines=sorted({v["vaccine_name"] for v in load("vaccinations")}),
+                            payments=PAYMENT_METHODS,
+                            cashiers=sorted({u["username"] for u in load("users")}))
 
 
 @app.route("/reports/export")

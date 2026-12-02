@@ -111,6 +111,37 @@ def embedding(image_bytes):
     return _descriptor(faces[0])
 
 
+def pose(image_bytes):
+    """Estimate head yaw and face size from one camera frame.
+
+    Uses the 5 facial keypoints InsightFace already detects. ``yaw`` is the
+    nose offset from the eye midpoint, scaled by eye distance; ``span`` is the
+    eye distance in pixels, used to tell near from far.
+    """
+    engine = _load_engine()
+    faces = engine.get(_decode(image_bytes))
+    faces = [f for f in faces if float(f.det_score) >= MIN_DET_SCORE]
+    if not faces:
+        raise FaceError("No face detected. Look at the camera in good light.")
+    if len(faces) > 1:
+        raise FaceError("More than one face is visible.")
+    face = faces[0]
+    try:
+        points = np.asarray(face.kps, dtype=float)
+        if points.shape != (5, 2):
+            raise ValueError("unexpected landmarks")
+        right_eye, left_eye, nose = points[0], points[1], points[2]
+        span = float(np.linalg.norm(left_eye - right_eye))
+        if span <= 0:
+            raise ValueError("zero eye distance")
+        yaw = float((nose[0] - (left_eye[0] + right_eye[0]) / 2) / span)
+        box = face.bbox
+        width = float(box[2] - box[0])
+    except Exception as exc:
+        raise FaceError("The face was too small or unclear. Move closer to the camera.") from exc
+    return {"yaw": round(yaw, 3), "span": round(span, 1), "width": round(width, 1)}
+
+
 def similarity(a, b):
     """Cosine similarity of two descriptors (-1 when they cannot be compared)."""
     try:

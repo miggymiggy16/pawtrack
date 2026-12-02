@@ -43,14 +43,14 @@
     return error.message || "Could not open the camera.";
   }
 
-  async function startCamera(video, placeholder) {
+  async function startCamera(video, placeholder, deviceId) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error("Camera access needs HTTPS or localhost. Open PawTrack using an https:// address.");
     }
-    var stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}},
-      audio: false
-    });
+    var videoConstraints = deviceId
+      ? {deviceId: {exact: deviceId}, width: {ideal: 640}, height: {ideal: 480}}
+      : {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}};
+    var stream = await navigator.mediaDevices.getUserMedia({video: videoConstraints, audio: false});
     try {
       video.srcObject = stream;
       await video.play();
@@ -129,14 +129,45 @@
     if (!video) return;
     var placeholder = document.getElementById("login-face-placeholder");
     var startButton = document.getElementById("login-face-start");
-    var scanButton = document.getElementById("login-face-scan");
+    var guide = document.getElementById("login-face-guide");
+    var hint = document.getElementById("login-face-guide-hint");
+    var cameraSelect = document.getElementById("login-face-camera");
+    var CAMERA_KEY = "pawtrack-camera-id";
     var status = document.getElementById("login-face-status");
     var stream = null;
     var busy = false;
     var autoTimer = null;
-    var autoFailures = 0;
-    var AUTO_INTERVAL_MS = 1800;
-    var AUTO_FAIL_LIMIT = 12;
+    var autoDeadline = 0;
+    var AUTO_INTERVAL_MS = 1200;
+    var AUTO_DEADLINE_MS = 10000;
+
+    function setGuide(state, text) {
+      if (guide) guide.className = "face-guide " + state;
+      if (hint) hint.textContent = text || "";
+    }
+
+    function savedCamera() {
+      try { return localStorage.getItem(CAMERA_KEY) || ""; } catch (error) { return ""; }
+    }
+    function selectedCamera() {
+      return (cameraSelect && cameraSelect.value) || savedCamera();
+    }
+    async function refreshCameras() {
+      if (!cameraSelect || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        var devices = await navigator.mediaDevices.enumerateDevices();
+        var current = selectedCamera();
+        cameraSelect.innerHTML = '<option value="">Default camera</option>';
+        devices.filter(function (device) { return device.kind === "videoinput"; }).forEach(function (device, index) {
+          var option = document.createElement("option");
+          option.value = device.deviceId;
+          option.textContent = device.label || ("Camera " + (index + 1));
+          cameraSelect.appendChild(option);
+        });
+        if (current) cameraSelect.value = current;
+      } catch (error) { /* camera list unavailable until permission is granted */ }
+    }
+    refreshCameras();
 
     function stopAuto() {
       if (autoTimer) {
@@ -147,28 +178,33 @@
 
     function startAuto() {
       stopAuto();
-      autoFailures = 0;
+      autoDeadline = Date.now() + AUTO_DEADLINE_MS;
+      setGuide("searching", "Center your face in the circle");
       autoTimer = setInterval(scanningTick, AUTO_INTERVAL_MS);
+      scanningTick();
     }
 
     async function scanningTick() {
       if (busy || !stream) return;
+      if (Date.now() > autoDeadline) {
+        stopAuto();
+        setStatus(status, "Face not detected in 10 seconds. Use a different account or your password.", "error");
+        setGuide("searching", "Face not detected");
+        return;
+      }
       busy = true;
+      setGuide("ready", "Scanning — hold still");
       try {
         var blob = await capture(video);
         var data = await postFace("/login/face" + window.location.search, [blob]);
         if (data.redirect) {
           stopAuto();
+          setGuide("captured", "Face recognized");
           setStatus(status, "Face recognized. Opening PawTrack...", "ok");
           window.location.href = data.redirect;
           return;
         }
-        autoFailures += 1;
-        if (autoFailures >= AUTO_FAIL_LIMIT) {
-          stopAuto();
-          setStatus(status, "Could not recognize you automatically. Use Scan face or your password.", "error");
-          return;
-        }
+        setGuide("searching", "Center your face in the circle");
         setStatus(status, "Scanning... keep looking at the camera.", "");
       } catch (error) {
         if (error.status === 429) {
@@ -177,12 +213,7 @@
           return;
         }
         if (error.status === 400 || error.status === 401) {
-          autoFailures += 1;
-          if (autoFailures >= AUTO_FAIL_LIMIT) {
-            stopAuto();
-            setStatus(status, "Could not recognize you automatically. Use Scan face or your password.", "error");
-            return;
-          }
+          setGuide("searching", "Center your face in the circle");
           setStatus(status, "Scanning... keep looking at the camera.", "");
           return;
         }
@@ -195,14 +226,15 @@
     async function start() {
       if (stream) return;
       setStatus(status, "Starting camera...", "");
+      setGuide("searching", "Center your face in the circle");
       try {
-        stream = await startCamera(video, placeholder);
+        stream = await startCamera(video, placeholder, selectedCamera());
+        await refreshCameras();
         startButton.textContent = "Stop camera";
-        scanButton.disabled = false;
-        setStatus(status, "Scanning... keep looking at the camera.", "");
         startAuto();
       } catch (error) {
         setStatus(status, cameraError(error), "error");
+        setGuide("searching", "Camera unavailable");
       }
     }
 
@@ -211,7 +243,7 @@
       stopCamera(video, stream);
       stream = null;
       startButton.textContent = "Start camera";
-      scanButton.disabled = true;
+      setGuide("searching", "Center your face in the circle");
       if (placeholder) placeholder.hidden = false;
     }
 
@@ -220,11 +252,15 @@
       else start();
     });
 
-    scanButton.addEventListener("click", async function () {
-      if (busy || !stream) return;
-      setStatus(status, "Scanning your face...", "");
-      await scanningTick();
+    if (cameraSelect) cameraSelect.addEventListener("change", function () {
+      try { localStorage.setItem(CAMERA_KEY, cameraSelect.value); } catch (error) { /* ignore */ }
+      stop();
+      start();
     });
+
+    // Face verification is a dedicated page — open the camera and start
+    // scanning automatically. The button stays as a manual fallback.
+    setTimeout(start, 250);
 
     document.querySelectorAll("[data-auth-tab]").forEach(function (tab) {
       tab.addEventListener("click", function () {

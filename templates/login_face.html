@@ -26,10 +26,13 @@
         <div class="face-camera">
           <video id="login-face-video" autoplay playsinline muted></video>
           <div id="login-face-placeholder" class="face-placeholder">Camera is off</div>
+          <div class="face-guide searching" id="login-face-guide"></div>
+          <div class="face-guide-hint" id="login-face-guide-hint">Center your face in the circle</div>
         </div>
+        <label class="muted small" for="login-face-camera" style="display:block;margin-top:8px">Camera</label>
+        <select id="login-face-camera" style="width:100%"><option value="">Default camera</option></select>
         <div class="face-actions">
           <button type="button" class="btn ghost" id="login-face-start">Start camera</button>
-          <button type="button" class="btn" id="login-face-scan" disabled>Scan face</button>
         </div>
         <div id="login-face-status" class="face-status" role="status" aria-live="polite"></div>
         <form method="post" action="{{ url_for('login_face_cancel') }}" style="margin-top:12px">

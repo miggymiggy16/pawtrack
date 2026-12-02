@@ -4,7 +4,7 @@
 
 {% macro tone(t) -%}
 {%- set t = t|lower -%}
-{%- if 'overdue' in t or 'expired' in t or 'out of stock' in t or 'stray' in t -%}bad
+{%- if 'overdue' in t or 'expired' in t or 'out of stock' in t or 'stray' in t or 'voided' in t -%}bad
 {%- elif 'low' in t or 'soon' in t or 'due today' in t or 'upcoming' in t -%}warn
 {%- elif 'completed' in t or 'valid' in t or 'in stock' in t or 'owned' in t -%}good
 {%- else -%}muted
@@ -71,11 +71,14 @@
     {% if 'category' in filters %}<div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All</option>{% for c in categories %}<option {{ 'selected' if args.category==c }}>{{ c }}</option>{% endfor %}</select></div>{% endif %}
     {% if 'stock_status' in filters %}<div class="field"><label for="stock_status">Stock status</label><select id="stock_status" name="stock_status"><option value="">All</option>{% for s in ['In Stock','Low Stock','Out of Stock'] %}<option {{ 'selected' if args.stock_status==s }}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
     {% if 'exp_status' in filters %}<div class="field"><label for="exp_status">Expiration status</label><select id="exp_status" name="exp_status"><option value="">All</option>{% for s in ['Valid','Expiring Soon','Expired'] %}<option {{ 'selected' if args.exp_status==s }}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
-    {% if 'date_from' in filters %}<div class="field"><label for="date_from">{{ 'Registered from' if kind=='population' else 'Administered from' }}</label><input id="date_from" type="date" name="date_from" value="{{ args.date_from }}"></div>
+    {% if 'date_from' in filters %}<div class="field"><label for="date_from">{{ 'Registered from' if kind=='population' else 'Sold from' if kind=='sales' else 'Administered from' }}</label><input id="date_from" type="date" name="date_from" value="{{ args.date_from }}"></div>
     <div class="field"><label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ args.date_to }}"></div>{% endif %}
     {% if 'breed' in filters %}<div class="field"><label for="breed">Breed</label><input id="breed" name="breed" value="{{ args.breed }}" placeholder="Any breed"></div>{% endif %}
     {% if 'sex' in filters %}<div class="field"><label for="sex">Sex</label><select id="sex" name="sex"><option value="">All</option>{% for s in ['Male','Female','Unknown'] %}<option {{ 'selected' if args.sex==s }}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
     {% if 'ownership' in filters %}<div class="field"><label for="ownership">Ownership</label><select id="ownership" name="ownership"><option value="">All</option>{% for s in ['Owned','Stray'] %}<option {{ 'selected' if args.ownership==s }}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
+    {% if 'payment' in filters %}<div class="field"><label for="payment">Payment method</label><select id="payment" name="payment"><option value="">All</option>{% for p in payments %}<option value="{{ p }}" {{ 'selected' if args.payment==p }}>{{ p }}</option>{% endfor %}</select></div>{% endif %}
+    {% if 'cashier' in filters %}<div class="field"><label for="cashier">Cashier</label><select id="cashier" name="cashier"><option value="">All</option>{% for c in cashiers %}<option value="{{ c }}" {{ 'selected' if args.cashier==c }}>{{ c }}</option>{% endfor %}</select></div>{% endif %}
+    {% if 'status' in filters %}<div class="field"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>{% for s in ['Completed','Voided'] %}<option value="{{ s }}" {{ 'selected' if args.status==s }}>{{ s }}</option>{% endfor %}</select></div>{% endif %}
     <div class="rpt-fbtn"><a class="rpt-act" href="{{ url_for('reports', type=kind) }}">{{ icon('reset') }}Reset</a><button class="rpt-act" type="submit">Apply</button></div>
   </div>
 </form>

@@ -32,6 +32,12 @@
   <section class="card"><h3>Inventory value by category (&#8369;)</h3><div class="chart-box"><canvas id="c11"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='inventory-value') }}" data-modal-form data-modal-title="Inventory Value by Category">{{ icon('chart') }}View Report</a></div></section>
   <section class="card"><h3>Inventory alerts</h3><div class="chart-box"><canvas id="c12"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='inventory-alerts') }}" data-modal-form data-modal-title="Inventory Alerts">{{ icon('chart') }}View Report</a><a class="btn sm ghost" href="{{ url_for('analytics_report', key='vaccine-stock') }}" data-modal-form data-modal-title="Vaccine Stock">Vaccine stock report</a></div></section>
 </div>
+<h2>Sales</h2>
+<div class="grid g2">
+  <section class="card"><h3>Monthly sales</h3><div class="chart-box"><canvas id="c13"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
+  <section class="card"><h3>Sales by payment method</h3><div class="chart-box"><canvas id="c14"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
+  <section class="card"><h3>Top items sold</h3><div class="chart-box"><canvas id="c15"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

@@ -13,4 +13,7 @@ if (pawCharts()) {
   pawChart('c10','bar',K(D.ownership_cov),V(D.ownership_cov),{label:'Coverage %',max:100});
   pawChart('c11','bar',K(D.value_by_cat),V(D.value_by_cat),{label:'Value'});
   pawChart('c12','bar',['Low stock','Out of stock','Expired','Expiring soon'],[D.inv.low,D.inv.out,D.inv.expired,D.inv.expiring],{label:'Items',colors:['#F5A04A','#F26B6B','#C94444','#FFD2A1']});
+  pawChart('c13','line',K(D.sales.by_month),V(D.sales.by_month),{label:'Revenue'});
+  pawChart('c14','doughnut',K(D.sales.by_payment),V(D.sales.by_payment));
+  pawChart('c15','bar',K(D.sales.top_items),V(D.sales.top_items),{label:'Items sold',horizontal:true});
 }

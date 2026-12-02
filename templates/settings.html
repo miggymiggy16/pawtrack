@@ -157,7 +157,7 @@
       </div>
 
       <div id="idv-panel-3" class="idv-panel" hidden>
-        <h3>Face registration &amp; capture</h3>
+        <h3>Face registration</h3>
         <ol class="idv-instructions">
           <li data-i="0">Look straight at the camera.</li>
           <li data-i="1">Look to the left.</li>
@@ -165,9 +165,22 @@
           <li data-i="3">Move closer to the camera.</li>
           <li data-i="4">Move slightly farther away.</li>
         </ol>
-        <p class="small">Ensure your entire face is visible and maintain proper lighting.</p>
-        <div class="face-camera"><video id="idvVideo" autoplay playsinline muted></video><div id="idvPlaceholder" class="face-placeholder">Camera is off</div></div>
-        <div class="face-actions"><button type="button" class="btn ghost" id="idvStart">Start camera</button><button type="button" class="btn" id="idvCapture" disabled>Capture pose 1 of 5</button><button type="button" class="btn ghost" id="idvRetake" hidden>Retake captures</button></div>
+        <p class="small">Follow the highlighted pose inside the circle. All five frames are captured automatically — press <b>Verify face</b> when all five poses are done.</p>
+        <div class="face-camera">
+          <video id="idvVideo" autoplay playsinline muted></video>
+          <div id="idvPlaceholder" class="face-placeholder">Camera is off</div>
+          <div class="face-guide searching" id="idvGuide"></div>
+        </div>
+        <div class="face-guide-hint" id="idvGuideHint">Center your face in the circle</div>
+        <div class="st-row">
+          <div class="st-lab"><label for="idvCamera">Camera</label><small>Switch to another camera if needed.</small></div>
+          <div class="st-ct"><select id="idvCamera"><option value="">Default camera</option></select></div>
+        </div>
+        <div class="face-actions">
+          <button type="button" class="btn ghost" id="idvStart">Start camera</button>
+          <button type="button" class="btn" id="idvVerify" disabled>Verify face</button>
+          <button type="button" class="btn ghost" id="idvRetake" hidden>Retake</button>
+        </div>
       </div>
 
       <div id="idv-panel-4" class="idv-panel" hidden><h3>Verifying your face against the ID photo...</h3></div>
@@ -200,6 +213,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/settings_0.js') }}"></script>
-<script>window.PAW_SETTINGS_URLS = {scan: {{ url_for("settings_identity_scan")|tojson }}, face: {{ url_for("settings_identity_face")|tojson }}};</script>
+<script>window.PAW_SETTINGS_URLS = {scan: {{ url_for("settings_identity_scan")|tojson }}, pose: {{ url_for("settings_identity_pose")|tojson }}, face: {{ url_for("settings_identity_face")|tojson }}};</script>
 <script src="{{ url_for('static', filename='js/settings_1.js') }}"></script>
 {% endblock %}

@@ -10,7 +10,8 @@ from ..helpers import parse_date
 from ..security import (admin_required, current_user, login_required,
                         permission_required, role_home)
 from ..services.analytics import (activity_entries, analytics_data,
-                                  dashboard_context, month_labels, spark,
+                                  dashboard_context, month_labels, sales_overview,
+                                   spark,
                                   vaccine_rows, vaccine_stock_totals)
 from ..services.inventory import enriched_inventory
 from ..services.notifications import notification_feed
@@ -107,9 +108,11 @@ def admin_dashboard():
         an = {"species_cov": {}, "top_vaccines": {}, "status_counts": {}}
     species_cov = sorted(an["species_cov"].items(), key=lambda kv: -kv[1])[:8]
     top_vaccines = list(an["top_vaccines"].items())[:6]
+    sales = sales_overview(6)
     return render_template("admin_dashboard.html", cards=cards, stats=stats, charts=charts, days=days,
                            spark=spark(charts["vaccinations"]), species_cov=species_cov, top_vaccines=top_vaccines,
-                           status_counts=an["status_counts"], low_items=low_items[:4], periods=PERIOD_CHOICES,
+                           status_counts=an["status_counts"], sales=sales,
+                            low_items=low_items[:4], periods=PERIOD_CHOICES,
                            period_label=dict(PERIOD_CHOICES)[days], start=start.isoformat(), end=end.isoformat(),
                            problems=ctx["problems"], reminder_days=ctx["reminder_days"],
                            expiry_days=get_settings()["expiry_warning_days"])
@@ -159,4 +162,24 @@ def activity_log():
     q = request.args.get("q", "").strip().lower()
     rows = [e for e in activity_entries()
             if not q or q in " ".join((e["user"], e["action"], e["subject"], e["ref"])).lower()]
-    return render_template("activity.html", rows=rows[:300], total=len(rows), q=q)
+    try:
+        page = int(request.args.get("page", "1"))
+    except ValueError:
+        page = 1
+    per_page = 10
+    total = len(rows)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(max(1, page), pages)
+    start = (page - 1) * per_page
+    end = start + per_page
+    wanted = {1, pages, page - 1, page, page + 1}
+    wanted = {n for n in wanted if 1 <= n <= pages}
+    page_links, prev = [], 0
+    for n in sorted(wanted):
+        if n - prev > 1:
+            page_links.append(None)
+        page_links.append(n)
+        prev = n
+    return render_template("activity.html", rows=rows[start:end], total=total, q=request.args.get("q", "").strip(),
+                           page=page, pages=pages, per_page=per_page,
+                           first=start + 1 if total else 0, last=min(end, total), page_links=page_links)

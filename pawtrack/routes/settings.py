@@ -14,10 +14,23 @@ from ..helpers import (delete_animal_photo, delete_product_image, lan_ip,
 from ..security import (admin_required, current_user, login_required,
                         password_errors)
 from ..services.email import build_message, mail_config, notify
-from ..services.face import MODEL_NAME
+from ..services.face import MODEL_NAME, FaceError, pose
 from ..services.identity import ID_TYPES, VERIFICATION_DIR, scan_id
 from ..services.qr import make_qr, qr_path
 from ..storage import edit, get_settings, load
+
+
+def _id_number_taken(number, ignore_user_id=None):
+    """True when a valid ID number already belongs to a different user account.
+
+    Comparison is case-insensitive and ignores surrounding whitespace. The
+    signed-in user may re-verify with the same ID; everyone else may not.
+    """
+    key = (number or "").strip().lower()
+    if not key:
+        return False
+    return any((u.get("id_number") or "").strip().lower() == key
+               for u in load("users") if u["user_id"] != ignore_user_id)
 
 
 def _settings_redirect():
@@ -117,6 +130,8 @@ def settings_identity_scan():
     if not fields.get("complete"):
         missing = ", ".join(fields.get("missing", [])) or "face"
         return jsonify(ok=False, error="ID not accepted: missing " + missing + ". Upload a clearer image."), 400
+    if _id_number_taken(fields.get("id_number"), ignore_user_id=current_user()["user_id"]):
+        return jsonify(ok=False, error="This ID number is already registered to another account. Verification cannot be completed."), 400
     import uuid
     ext = upload.filename.rsplit(".", 1)[-1].lower() if "." in upload.filename else "png"
     name = "user_" + current_user()["user_id"] + "_" + uuid.uuid4().hex + "." + ext
@@ -128,6 +143,20 @@ def settings_identity_scan():
     }
     return jsonify(ok=True, fields=session["settings_pending_id"]["fields"],
                    id_image=session["settings_pending_id"]["id_image"])
+
+
+@app.route("/settings/identity/pose", methods=["POST"])
+@login_required
+def settings_identity_pose():
+    """One camera frame -> head yaw and face size, for guided pose capture."""
+    upload = request.files.get("face_image")
+    if not upload or not upload.filename:
+        return jsonify(ok=False, error="No camera image was received."), 400
+    try:
+        result = pose(upload.read())
+    except FaceError as exc:
+        return jsonify(ok=False, error=str(exc)), 400
+    return jsonify(ok=True, **result)
 
 
 @app.route("/settings/identity/face", methods=["POST"])
@@ -152,6 +181,8 @@ def settings_identity_face():
     if best_score < FACE_MATCH_THRESHOLD:
         return jsonify(ok=False, error="Face does not match the ID photo. Please retake the captures."), 400
     me = current_user()
+    if _id_number_taken(pending["fields"].get("id_number"), ignore_user_id=me["user_id"]):
+        return jsonify(ok=False, error="This ID number is already registered to another account. Verification cannot be completed."), 400
     with edit("users") as users:
         for u in users:
             if u["user_id"] == me["user_id"]:

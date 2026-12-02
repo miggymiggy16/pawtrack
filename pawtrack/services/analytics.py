@@ -5,7 +5,7 @@ All numbers are counted from the saved records on every request. Nothing is
 cached in a database or invented; a missing/unreadable block is reported on
 the page instead of showing a stack trace.
 """
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from flask import current_app, url_for
@@ -201,6 +201,57 @@ def activity_entries():
 
 
 # ---------------------------------------------------------------------------
+# Sales overview (shared by the admin dashboard and Analytics)
+# ---------------------------------------------------------------------------
+def sales_overview(months=6):
+    """Sales figures counted from saved POS records. Voided sales never earn revenue."""
+    today = date.today().isoformat()
+    sales = [s for s in load("pos_sales") if s.get("status", "Completed") != "Voided"]
+    dec = lambda v: Decimal(str(v or 0))
+    revenue = lambda rows: float(sum(dec(s.get("total")) for s in rows))
+    units = lambda rows: sum(int(ln["qty"]) for s in rows for ln in s["items"])
+    today_rows = [s for s in sales if (s.get("date") or s.get("datetime", "")[:10]) == today]
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday_revenue = revenue([s for s in sales if (s.get("date") or s.get("datetime", "")[:10]) == yesterday])
+    today_revenue = revenue(today_rows)
+    trend = round((today_revenue - yesterday_revenue) / yesterday_revenue * 100) if yesterday_revenue > 0 else None
+    total_revenue = revenue(sales)
+    cost = float(sum(dec(s.get("cost_total")) for s in sales))
+    profit = total_revenue - cost
+    by_month, by_payment, by_item, by_cashier, month_cost = {}, {}, {}, {}, {}
+    day_keys = [(date.today() - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+    day_totals = {d: 0.0 for d in day_keys}
+    for s in sales:
+        key = (s.get("date") or s.get("datetime", ""))[:7]
+        if key:
+            by_month[key] = by_month.get(key, 0) + float(dec(s.get("total")))
+            month_cost[key] = month_cost.get(key, 0) + float(dec(s.get("cost_total")))
+        day = s.get("date") or s.get("datetime", "")[:10]
+        if day in day_totals:
+            day_totals[day] += float(dec(s.get("total")))
+        method = s.get("payment_method") or "-"
+        by_payment[method] = by_payment.get(method, 0) + 1
+        cashier = s.get("cashier_name") or s.get("cashier") or "-"
+        by_cashier[cashier] = by_cashier.get(cashier, 0) + 1
+        for ln in s["items"]:
+            by_item[ln["name"]] = by_item.get(ln["name"], 0) + int(ln["qty"])
+    by_month = dict(sorted(by_month.items())[-months:])
+    profit_by_month = {k: round(by_month[k] - month_cost.get(k, 0), 2) for k in by_month}
+    by_day = {d[5:]: round(v, 2) for d, v in day_totals.items()}
+    return {
+        "today_count": len(today_rows), "today_revenue": today_revenue, "today_units": units(today_rows),
+        "yesterday_revenue": yesterday_revenue, "revenue_trend": trend,
+        "cost": cost, "profit": profit, "margin": round(profit / total_revenue * 100, 1) if total_revenue else 0,
+        "count": len(sales), "revenue": total_revenue, "units": units(sales),
+        "by_month": by_month, "profit_by_month": profit_by_month, "by_day": by_day,
+        "by_payment": dict(sorted(by_payment.items())),
+        "by_cashier": dict(sorted(by_cashier.items())),
+        "top_items": dict(sorted(by_item.items(), key=lambda kv: -kv[1])[:8]),
+        "voided": sum(1 for s in load("pos_sales") if s.get("status") == "Voided"),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Analytics page
 # ---------------------------------------------------------------------------
 def analytics_data():
@@ -232,6 +283,7 @@ def analytics_data():
         "top_vaccines": dict(list(tally(v["vaccine_name"] for v in load("vaccinations")).items())[:8]),
         "value_by_cat": by_cat,
         "status_counts": tally(status_of.values()),
+        "sales": sales_overview(),
         "ownership_cov": {o: round(sum(1 for a in animals if a["ownership_status"] == o and
                                        status_of[a["animal_id"]] in UP_TO_DATE) /
                                    max(1, sum(1 for a in animals if a["ownership_status"] == o)) * 100, 1)

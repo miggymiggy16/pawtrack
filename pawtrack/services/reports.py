@@ -2,7 +2,7 @@
 PawTrack - report building
 ==========================
 The filterable/exportable reports shown under Reports: population,
-vaccination, overdue, upcoming, inventory and vaccine stock. The same
+vaccination, overdue, upcoming, inventory, vaccine stock and sales. The same
 structure is rendered on screen, exported as CSV and printed as PDF.
 """
 import io
@@ -22,20 +22,22 @@ from .vaccinations import all_vax_rows
 REPORTS = {
     "population": "Animal Population", "vaccination": "Vaccination",
     "overdue": "Overdue Vaccination", "upcoming": "Upcoming Vaccination", "inventory": "Inventory",
-    "vaccine_stock": "Vaccine Stock",
+    "vaccine_stock": "Vaccine Stock", "sales": "Sales",
 }
-# Reports are shown in three groups on the Reports page.
+# Reports are shown in four groups on the Reports page.
 REPORT_GROUPS = [          # (tab title, icon, report kinds) - shown as the big tabs on the Reports page
     ("Vaccination Reports", "syringe", ["vaccination", "overdue", "upcoming"]),
     ("Animal Reports", "paw", ["population"]),
     ("Inventory Reports", "box", ["inventory", "vaccine_stock"]),
+    ("Sales Reports", "receipt", ["sales"]),
 ]
 REPORT_TAB_LABELS = {"vaccination": "All Vaccinations", "overdue": "Overdue Vaccination",
                      "upcoming": "Upcoming Vaccination", "population": "Animal Population",
-                     "inventory": "Inventory", "vaccine_stock": "Vaccine Stock"}
+                     "inventory": "Inventory", "vaccine_stock": "Vaccine Stock", "sales": "Sales"}
 FILTER_LABELS = {"date_from": "From", "date_to": "To", "species": "Species", "breed": "Breed", "sex": "Sex",
                  "ownership": "Ownership", "vaccine": "Vaccine",
-                 "category": "Category", "stock_status": "Stock status", "exp_status": "Expiration status"}
+                 "category": "Category", "stock_status": "Stock status", "exp_status": "Expiration status",
+                 "payment": "Payment method", "cashier": "Cashier", "status": "Status"}
 REPORT_FILTERS = {
     "population": ["date_from", "date_to", "species", "breed", "sex", "ownership"],
     "vaccination": ["date_from", "date_to", "species", "breed", "sex", "ownership", "vaccine"],
@@ -43,6 +45,7 @@ REPORT_FILTERS = {
     "upcoming": ["date_from", "date_to", "species", "breed", "sex", "ownership", "vaccine"],
     "inventory": ["category", "stock_status", "exp_status"],
     "vaccine_stock": ["stock_status", "exp_status"],
+    "sales": ["date_from", "date_to", "payment", "cashier", "status"],
 }
 
 
@@ -56,10 +59,10 @@ def animal_matches(a, args):
 def summary_icon(label):
     """Icon name for a summary card on the Reports page, chosen from its label."""
     l = label.lower()
-    for words, name in ((("overdue", "expired", "out of stock"), "alert"), (("due today", "near", "expiring"), "calclock"),
+    for words, name in ((("overdue", "expired", "out of stock", "voided"), "alert"), (("due today", "near", "expiring"), "calclock"),
                         (("completed",), "check"), (("upcoming", "earliest"), "clock"), (("low stock",), "alertc"),
-                        (("animals", "owned", "stray", "species"), "paw"), (("value",), "chart"),
-                        (("units", "vaccine products"), "box")):
+                        (("animals", "owned", "stray", "species"), "paw"), (("value", "revenue", "sales"), "chart"),
+                        (("units", "items sold", "vaccine products"), "box")):
         if any(w in l for w in words):
             return name
     return "file"
@@ -170,6 +173,72 @@ def build_report(kind, args):
                    ("Expired", len(expired), "bad" if expired else ""),
                    ("Near expiration", len(soon), "warn" if soon else ""),
                    ("Stock value", money(total_value), "")]
+    elif kind == "sales":
+        sales = []
+        for s in load("pos_sales"):
+            when = s.get("date") or s.get("datetime", "")[:10]
+            if args.get("date_from") and when < args["date_from"]:
+                continue
+            if args.get("date_to") and when > args["date_to"]:
+                continue
+            if args.get("payment") and s.get("payment_method") != args["payment"]:
+                continue
+            if args.get("cashier") and s.get("cashier") != args["cashier"]:
+                continue
+            if args.get("status") and s.get("status", "Completed") != args["status"]:
+                continue
+            sales.append(s)
+        sales.sort(key=lambda s: s.get("datetime", ""), reverse=True)
+        completed = [s for s in sales if s.get("status", "Completed") != "Voided"]
+        voided = [s for s in sales if s.get("status", "Completed") == "Voided"]
+        dec = lambda v: Decimal(str(v or 0))
+        revenue = float(sum(dec(s.get("total")) for s in completed))
+        units = sum(int(ln["qty"]) for s in completed for ln in s["items"])
+        lines = lambda s: ", ".join(f"{ln['qty']} × {ln['name']}" for ln in s["items"])
+        summary = [("Total Sales", len(sales), ""), ("Total Revenue", money(revenue), "good"),
+                   ("Items Sold", units, ""), ("Voided", len(voided), "bad" if voided else "")]
+        sections.append({"title": "Summary", "headers": ["Measure", "Value"], "rows": [
+            ["Total sales", len(sales)], ["Completed sales", len(completed)], ["Voided sales", len(voided)],
+            ["Total revenue", money(revenue)], ["Items sold", units]]})
+        sections.append({"title": "Sales Records", "primary": True,
+                         "meta": [{"href": url_for("sale_receipt", sale_id=s["sale_id"]),
+                                   "status": s.get("status", "Completed"), "note": "",
+                                   "search": " ".join([s["sale_id"], s.get("customer_name", ""),
+                                                       s.get("animal_name", ""), s.get("cashier", ""),
+                                                       s.get("payment_method", ""), lines(s)]).lower()}
+                                  for s in sales],
+                         "headers": ["Sale ID", "Date & Time", "Cashier", "Customer / Pet", "Items",
+                                     "Subtotal", "Discount", "Total", "Payment Method", "Status"],
+                         "rows": [[s["sale_id"], s.get("datetime", "-"),
+                                   s.get("cashier_name") or s.get("cashier") or "-",
+                                   (s.get("customer_name") or "-") +
+                                   (f" / {s['animal_name']}" if s.get("animal_name") else ""),
+                                   lines(s), money(s["subtotal"]), money(s["discount"]), money(s["total"]),
+                                   s.get("payment_method", "-"), s.get("status", "Completed")]
+                                  for s in sales]})
+        by_pay = {}
+        for s in completed:
+            d = by_pay.setdefault(s.get("payment_method", "-"), {"n": 0, "v": Decimal("0")})
+            d["n"] += 1
+            d["v"] += dec(s.get("total"))
+        sections.append({"title": "Sales by payment method", "headers": ["Payment method", "Sales", "Revenue"],
+                         "rows": [[k, v["n"], money(float(v["v"]))] for k, v in sorted(by_pay.items())]})
+        by_cash = {}
+        for s in completed:
+            d = by_cash.setdefault(s.get("cashier_name") or s.get("cashier") or "-", {"n": 0, "v": Decimal("0")})
+            d["n"] += 1
+            d["v"] += dec(s.get("total"))
+        sections.append({"title": "Sales by cashier", "headers": ["Cashier", "Sales", "Revenue"],
+                         "rows": [[k, v["n"], money(float(v["v"]))] for k, v in sorted(by_cash.items())]})
+        by_item = {}
+        for s in completed:
+            for ln in s["items"]:
+                d = by_item.setdefault(ln["name"], {"q": 0, "v": Decimal("0")})
+                d["q"] += int(ln["qty"])
+                d["v"] += dec(ln.get("line_total"))
+        sections.append({"title": "Top items sold", "headers": ["Item", "Quantity", "Revenue"],
+                         "rows": [[k, v["q"], money(float(v["v"]))]
+                                  for k, v in sorted(by_item.items(), key=lambda kv: -kv[1]["q"])]})
     else:
         items = [i for i in enriched_inventory()
                  if (not args.get("category") or i["category"] == args["category"])

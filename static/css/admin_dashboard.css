@@ -378,3 +378,27 @@
     font-weight:700;
   }
 }
+
+/* ===== Overview view switcher: Clinic / Sales (both dashboards) ===== */
+.ov-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.ov-tab{appearance:none;cursor:pointer;font:600 .82rem var(--font);padding:9px 18px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);transition:filter .15s,background-color .15s}
+.ov-tab:hover{filter:brightness(.96)}
+.ov-tab.on{background:var(--royal);border-color:var(--royal);color:#fff}
+.ov-panel[hidden]{display:none!important}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.ov-head h2{margin:0;font-size:1.15rem}
+/* keep the revenue foot inside a narrow sales card */
+.ov-panel[data-overview-panel="sales"] .kpi{min-width:0;overflow:hidden}
+.ov-panel[data-overview-panel="sales"] .kpi-n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ov-panel[data-overview-panel="sales"] .kpi-foot{justify-content:flex-start;flex-wrap:wrap;gap:4px 6px;min-height:0}
+.ov-panel[data-overview-panel="sales"] .kpi-foot>span{min-width:0}
+.ov-panel[data-overview-panel="sales"] .kpi-foot .mono-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){
+  .m-dash .ov-tabs{margin:0 2px 16px}
+  .m-dash .ov-tab{background:#fff;border-color:#E3E9F2;color:#8794A8;font-family:Poppins,Arial,sans-serif;
+    box-shadow:0 2px 8px rgba(11,36,64,.05)}
+  .m-dash .ov-tab.on{background:#1E40AF;border-color:#1E40AF;color:#fff}
+  .m-dash .ov-head h2{font-size:1.35rem;font-weight:700}
+  .ov-panel[data-overview-panel="sales"] .m-kpis>:last-child{grid-column:1/-1}
+}

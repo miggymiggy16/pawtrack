@@ -24,13 +24,14 @@ ANALYTICS_REPORTS = {
     "trends": "Vaccination Trends", "vaccines": "Most Administered Vaccines",
     "coverage-species": "Vaccination Coverage by Species", "coverage-ownership": "Vaccination Coverage by Ownership",
     "inventory-value": "Inventory Value by Category", "inventory-alerts": "Inventory Alerts",
-    "vaccine-stock": "Vaccine Stock",
+    "vaccine-stock": "Vaccine Stock", "sales": "Sales Report",
 }
 ANALYTICS_OPEN_IN_REPORTS = {          # where the matching filterable / exportable report lives
     "species": "population", "ownership": "population", "sex": "population", "breed": "population",
     "status": "vaccination", "monitoring": "vaccination", "trends": "vaccination", "vaccines": "vaccination",
     "coverage-species": "vaccination", "coverage-ownership": "vaccination",
     "inventory-value": "inventory", "inventory-alerts": "inventory", "vaccine-stock": "vaccine_stock",
+    "sales": "sales",
 }
 
 
@@ -168,6 +169,30 @@ def build_analytics_report(key):
         S("Overall coverage", f"{overall}%", "good"); S("Total animals", total)
         T(f"Coverage by {label.lower()}", [label, "Animals", "Vaccinated", "Not vaccinated", "Coverage"], rows)
         rep_["note"] = "Coverage = vaccinated animals \u00f7 animals in the group \u00d7 100. An animal counts once."
+    elif key == "sales":
+        sales = sorted(load("pos_sales"), key=lambda s: s.get("datetime", ""), reverse=True)
+        completed = [s for s in sales if s.get("status", "Completed") != "Voided"]
+        voided = len(sales) - len(completed)
+        dec = lambda v: Decimal(str(v or 0))
+        revenue = float(sum(dec(s.get("total")) for s in completed))
+        units = sum(int(ln["qty"]) for s in completed for ln in s["items"])
+        S("Total sales", len(sales)); S("Total revenue", money(revenue), "good")
+        S("Items sold", units); S("Voided", voided, "bad" if voided else "")
+        by_pay = {}
+        for s in completed:
+            d = by_pay.setdefault(s.get("payment_method", "-"), {"n": 0, "v": Decimal("0")})
+            d["n"] += 1
+            d["v"] += dec(s.get("total"))
+        rep_["chart"] = {"type": "doughnut", "labels": list(by_pay),
+                         "values": [d["n"] for d in by_pay.values()], "opts": {"label": "Sales"}}
+        T("Sales by payment method", ["Payment method", "Sales", "Revenue"],
+          [[k, d["n"], money(float(d["v"]))] for k, d in sorted(by_pay.items())])
+        T("Sales records", ["Sale ID", "Date & Time", "Cashier", "Customer / Pet", "Items",
+                            "Total", "Payment method", "Status"],
+          [[s["sale_id"], s.get("datetime", "-"), s.get("cashier_name") or s.get("cashier") or "-",
+            s.get("customer_name") or "-", ", ".join(f"{ln['qty']} × {ln['name']}" for ln in s["items"]),
+            money(s.get("total")), s.get("payment_method", "-"), s.get("status", "Completed")]
+           for s in sales])
     elif key in ("inventory-value", "inventory-alerts", "vaccine-stock"):
         items = enriched_inventory()
         counts = inventory_counts(items)

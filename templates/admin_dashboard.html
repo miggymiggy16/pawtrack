@@ -13,6 +13,12 @@
       <div class="m-date">{{ icon('clock') }}<span>{{ today|fmt_date }}</span></div>
     </div>
 
+    <div class="ov-tabs" role="tablist" aria-label="Overview views">
+      <button type="button" class="ov-tab on" data-overview="clinic" aria-pressed="true">Clinic Overview</button>
+      <button type="button" class="ov-tab" data-overview="sales" aria-pressed="false">Sales Overview</button>
+    </div>
+
+    <div class="ov-panel" data-overview-panel="clinic">
     <section class="m-kpis" aria-label="Summary">
       <a class="m-kpi" href="{{ url_for('animals_list') }}">
         <span class="m-kico c-blue">{{ icon('paw') }}</span>
@@ -80,6 +86,40 @@
       </div>
       {% if low_items %}<div class="m-restock"><span>Restock</span><div>{% for i in low_items %}<a href="{{ url_for('inventory_view', item_id=i.item_id) }}">{{ i.item_name }} · {{ i.quantity }}</a>{% endfor %}</div></div>{% endif %}
     </section>
+    </div><!-- /clinic panel -->
+
+    <div class="ov-panel" data-overview-panel="sales" hidden>
+      <div class="ov-head"><h2>Sales Overview</h2><a class="btn sm ghost" href="{{ url_for('sales_list') }}">View details →</a></div>
+      <section class="m-kpis" aria-label="Sales summary">
+        <div class="m-kpi"><span class="m-kico c-blue">{{ icon('cart') }}</span><span class="m-kl">Today's Sales</span><div class="m-kn">{{ sales.today_count }}</div><div class="m-kf up">transactions today</div></div>
+        <div class="m-kpi"><span class="m-kico c-green">{{ icon('chart') }}</span><span class="m-kl">Today's Revenue</span><div class="m-kn">{{ sales.today_revenue|money }}</div><div class="m-kf {{ 'up' if sales.revenue_trend is not none and sales.revenue_trend >= 0 else 'down' }}">{% if sales.revenue_trend is not none %}{{ '↑' if sales.revenue_trend >= 0 else '↓' }} {{ sales.revenue_trend|abs }}%{% else %}collected today{% endif %}</div></div>
+        <div class="m-kpi"><span class="m-kico c-violet">{{ icon('box') }}</span><span class="m-kl">Items Sold</span><div class="m-kn">{{ sales.today_units }}</div><div class="m-kf up">units today</div></div>
+        <div class="m-kpi"><span class="m-kico c-red">{{ icon('receipt') }}</span><span class="m-kl">Total Revenue</span><div class="m-kn">{{ sales.revenue|money }}</div><div class="m-kf up">{{ sales.count }} sales recorded</div></div>
+        <div class="m-kpi"><span class="m-kico c-blue">{{ icon('chart') }}</span><span class="m-kl">Gross Profit</span><div class="m-kn">{{ sales.profit|money }}</div><div class="m-kf up">{{ sales.margin }}% margin</div></div>
+      </section>
+
+      <section class="m-card">
+        <div class="m-card-head"><h2>{{ icon('chart') }} Monthly Sales</h2><span class="m-sel">Revenue {{ icon('chevron') }}</span></div>
+        <div class="m-chart"><canvas id="mSalesMonthly"></canvas></div>
+      </section>
+
+      <div class="m-pair">
+        <section class="m-card">
+          <div class="m-card-head"><h2>{{ icon('chart') }} Daily Sales</h2><span class="m-sel">14 days</span></div>
+          <div class="m-chart"><canvas id="mSalesDaily"></canvas></div>
+        </section>
+        <section class="m-card">
+          <div class="m-card-head"><h2>{{ icon('card') }} Payment Methods</h2></div>
+          <div class="m-chart m-donut"><canvas id="mSalesPay"></canvas></div>
+          <div class="m-legend" id="mSalesPayLegend"></div>
+        </section>
+      </div>
+
+      <section class="m-card">
+        <div class="m-card-head"><h2>{{ icon('chart') }} Revenue vs Profit</h2><span class="m-sel">Monthly</span></div>
+        <div class="m-chart"><canvas id="mSalesProfit"></canvas></div>
+      </section>
+    </div><!-- /sales panel -->
   </div>
 
 </div>
@@ -98,6 +138,12 @@
     <a class="btn" href="{{ url_for('analytics') }}">{{ icon('chart') }}Analytics</a></div></div>
 {% if problems %}<div class="notice warn" role="alert">Some data could not be loaded ({{ problems|join(', ') }}).</div>{% endif %}
 
+<div class="ov-tabs" role="tablist" aria-label="Overview views">
+  <button type="button" class="ov-tab on" data-overview="clinic" aria-pressed="true">Clinic Overview</button>
+  <button type="button" class="ov-tab" data-overview="sales" aria-pressed="false">Sales Overview</button>
+</div>
+
+<div class="ov-panel" data-overview-panel="clinic">
 <section class="kpis k4" aria-label="Summary">
   <a class="kpi" href="{{ url_for('animals_list') }}"><span class="kico">{{ icon('paw') }}</span><span class="kl">Animals</span>
     <div class="kpi-n">{{ cards.animals }}</div>
@@ -138,10 +184,45 @@
     </div>
     {% if low_items %}<div class="chips restock"><span class="mono-s">Restock</span>{% for i in low_items %}<a class="badge b-low-stock" href="{{ url_for('inventory_view', item_id=i.item_id) }}">{{ i.item_name }} &middot; {{ i.quantity }}</a>{% endfor %}</div>{% endif %}</section>
 </div>
+</div><!-- /clinic panel -->
+
+<div class="ov-panel" data-overview-panel="sales" hidden>
+  <div class="ov-head"><h2>Sales Overview</h2><a class="btn sm ghost" href="{{ url_for('sales_list') }}">View details →</a></div>
+  <section class="kpis k5" aria-label="Sales summary">
+    <div class="kpi"><span class="kico">{{ icon('cart') }}</span><span class="kl">Today's Sales</span>
+      <div class="kpi-n">{{ sales.today_count }}</div>
+      <div class="kpi-foot"><span class="mono-s">transactions today</span></div></div>
+    <div class="kpi ok"><span class="kico">{{ icon('chart') }}</span><span class="kl">Today's Revenue</span>
+      <div class="kpi-n">{{ sales.today_revenue|money }}</div>
+      <div class="kpi-foot">{% if sales.revenue_trend is not none %}<span class="trend {{ 'up' if sales.revenue_trend >= 0 else 'down' }}">{{ '▲' if sales.revenue_trend >= 0 else '▼' }} {{ sales.revenue_trend|abs }}%</span>{% else %}<span class="mono-s">collected today</span>{% endif %}</div></div>
+    <div class="kpi"><span class="kico">{{ icon('box') }}</span><span class="kl">Items Sold</span>
+      <div class="kpi-n">{{ sales.today_units }}</div>
+      <div class="kpi-foot"><span class="mono-s">units today</span></div></div>
+    <div class="kpi"><span class="kico">{{ icon('receipt') }}</span><span class="kl">Total Revenue</span>
+      <div class="kpi-n">{{ sales.revenue|money }}</div>
+      <div class="kpi-foot"><span class="mono-s">{{ sales.count }} sales recorded</span></div></div>
+    <div class="kpi ok"><span class="kico">{{ icon('chart') }}</span><span class="kl">Gross Profit</span>
+      <div class="kpi-n">{{ sales.profit|money }}</div>
+      <div class="kpi-foot"><span class="mono-s">{{ sales.margin }}% margin</span></div></div>
+  </section>
+
+  <div class="dash-row r21">
+    <section class="card dcard"><div class="dhead"><h2>Monthly Sales</h2><span class="mono-s">Revenue</span></div><div class="chart-box"><canvas id="cSalesMonthly"></canvas></div></section>
+    <section class="card dcard"><div class="dhead"><h2>Payment Methods</h2></div><div class="chart-box"><canvas id="cSalesPay"></canvas></div></section>
+  </div>
+  <div class="dash-row r21">
+    <section class="card dcard"><div class="dhead"><h2>Daily Sales</h2><span class="mono-s">Last 14 days</span></div><div class="chart-box"><canvas id="cSalesDaily"></canvas></div></section>
+    <section class="card dcard"><div class="dhead"><h2>Revenue vs Profit</h2><span class="mono-s">Monthly</span></div><div class="chart-box"><canvas id="cSalesProfit"></canvas></div></section>
+  </div>
+</div><!-- /sales panel -->
 </div>
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>window.PAW_DASH = {labels: {{ charts.labels|tojson }}, vaccinations: {{ charts.vaccinations|tojson }}, status: {{ status_counts|tojson }}};</script>
+<script>window.PAW_DASH = {labels: {{ charts.labels|tojson }}, vaccinations: {{ charts.vaccinations|tojson }}, status: {{ status_counts|tojson }},
+  sales: {labels: {{ sales.by_month.keys()|list|tojson }}, revenue: {{ sales.by_month.values()|list|tojson }},
+    payments: {{ sales.by_payment|tojson }},
+    daily_labels: {{ sales.by_day.keys()|list|tojson }}, daily_revenue: {{ sales.by_day.values()|list|tojson }},
+    profit_labels: {{ sales.profit_by_month.keys()|list|tojson }}, profit: {{ sales.profit_by_month.values()|list|tojson }}}};</script>
 <script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
 {% endblock %}
