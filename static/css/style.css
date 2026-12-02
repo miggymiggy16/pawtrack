@@ -2419,22 +2419,44 @@ body{
   }
 }
 
-/* Mobile previously killed the page background image, which removes any glass effect.
-   Restore the same backgrounds as desktop so frosted surfaces have something to blur. */
+/* Mobile: no page background image; keep transparent containers so card glass still shows. */
 @media(max-width:900px){
   :root[data-theme] .app,
   :root[data-theme] .main,
   :root[data-theme] .content,
   :root[data-theme] .m-dash,
   :root[data-theme] .m-dash .m-body{background:transparent!important}
-  :root[data-theme="light"] body{
-    background:#EEF1F7!important;
-    background-image:url("../img/theme-light-bg-mobile.jpg?v=1")!important;
-    background-size:100% auto!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:scroll!important;
-  }
-  :root[data-theme="dark"] body{
-    background:#0A0A0A!important;
-    background-image:url("../img/theme-dark-bg-mobile.jpg?v=1")!important;
-    background-size:100% auto!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:scroll!important;
+}
+
+/* Mobile dark mode: clear text + readable frosted dark glass */
+@media(max-width:900px){
+  :root[data-theme="dark"] .m-dash{color:#E6F0FF!important}
+  :root[data-theme="dark"] .m-dash .m-kn,
+  :root[data-theme="dark"] .m-dash .m-bl,
+  :root[data-theme="dark"] .m-dash .m-bv,
+  :root[data-theme="dark"] .m-dash .m-fl b{color:#FFFFFF!important}
+  :root[data-theme="dark"] .m-dash .m-kl,
+  :root[data-theme="dark"] .m-dash .m-hello,
+  :root[data-theme="dark"] .m-dash .m-sel,
+  :root[data-theme="dark"] .m-dash .m-date,
+  :root[data-theme="dark"] .m-dash .m-empty{color:#C7D7F4!important}
+  :root[data-theme="dark"] .m-dash .m-kpi,
+  :root[data-theme="dark"] .m-dash .m-card,
+  :root[data-theme="dark"] .m-dash .m-date,
+  :root[data-theme="dark"] .m-dash .m-chip,
+  :root[data-theme="dark"] .sdb-card,
+  :root[data-theme="dark"] .sdb-kpi,
+  :root[data-theme="dark"] .mv-kpi,
+  :root[data-theme="dark"] .mv-list-card,
+  :root[data-theme="dark"] .mv-item,
+  :root[data-theme="dark"] .mv-stat,
+  :root[data-theme="dark"] .mv-card,
+  :root[data-theme="dark"] .ma-card,
+  :root[data-theme="dark"] .ma-kpi{
+    background:rgba(18,26,42,.82)!important;
+    border-color:rgba(175,205,245,.45)!important;
+    box-shadow:0 10px 24px -18px rgba(0,0,0,.55)!important;
+    backdrop-filter:blur(10px) saturate(130%)!important;
+    -webkit-backdrop-filter:blur(10px) saturate(130%)!important;
   }
 }
