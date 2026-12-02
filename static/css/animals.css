@@ -845,8 +845,8 @@
   .ma-dash {
     display:block;
     font-family:Poppins,Arial,sans-serif;
-    color:#12233B;
-    background:#F4F7FD;
+    color:#111;
+    background:transparent;
     min-height:calc(100vh - 90px);
   }
   .ma-body {
@@ -862,7 +862,7 @@
     font-size:2rem;
     font-weight:800;
     margin:0;
-    border-bottom:4px solid #1E40AF;
+    border-bottom:4px solid #111;
     display:inline-block;
     padding-bottom:4px;
     line-height:1.1;
@@ -871,8 +871,9 @@
     display:inline-flex;
     align-items:center;
     gap:6px;
-    background:#DCF3E6;
-    color:#14693F;
+    background:transparent;
+    border:1px solid #111;
+    color:#111;
     font-size:.72rem;
     font-weight:700;
     padding:8px 12px;
@@ -890,16 +891,16 @@
     align-items:center;
     gap:10px;
     background:#fff;
+    border:1px solid #111;
     border-radius:14px;
     padding:13px 16px;
-    box-shadow:0 3px 12px rgba(11,36,64,.06);
     margin-bottom:14px;
   }
   .ma-search svg {
     width:19px;
     height:19px;
     fill:none;
-    stroke:#8794A8;
+    stroke:#111;
     stroke-width:2;
     flex:none;
   }
@@ -909,10 +910,10 @@
     background:none;
     font-size:.9rem;
     width:100%;
-    color:#12233B;
+    color:#111;
   }
   .ma-search input::placeholder {
-    color:#9AA6B2;
+    color:#6B7280;
   }
   .ma-tabs {
     display:flex;
@@ -928,39 +929,39 @@
   .ma-tabs a {
     flex:none;
     text-decoration:none;
-    color:#2E5FD0;
+    color:#111;
     font-size:.82rem;
     font-weight:600;
     padding:9px 16px;
-    border:1px solid #C9D8F5;
+    border:1px solid #111;
     border-radius:20px;
     background:#fff;
     white-space:nowrap;
   }
   .ma-tabs a span {
-    color:#8794A8;
+    color:#6B7280;
     font-size:.72rem;
     margin-left:3px;
   }
   .ma-tabs a.active {
-    background:#0B2440;
+    background:#111;
     color:#fff;
-    border-color:#0B2440;
+    border-color:#111;
   }
   .ma-tabs a.active span {
-    color:#BFD0EE;
+    color:rgba(255,255,255,.7);
   }
   .ma-card {
     background:#fff;
+    border:1px solid #111;
     border-radius:18px;
     overflow:hidden;
-    box-shadow:0 4px 16px rgba(11,36,64,.07);
     margin-bottom:18px;
   }
   .ma-hero {
     position:relative;
     height:230px;
-    background:#0B2440;
+    background:#111;
   }
   .ma-hero img {
     width:100%;
@@ -1025,16 +1026,18 @@
     font-weight:700;
     padding:5px 12px;
     border-radius:14px;
-    border:1px solid #E2B23C;
-    color:#9A6A0E;
+    border:1px solid #111;
+    color:#111;
   }
   .ma-tag.vax {
-    border-color:#E23B4E;
-    color:#C0283A;
+    background:#111;
+    border-color:#111;
+    color:#fff;
   }
   .ma-tag.vax.st-vaccinated,.ma-tag.vax.st-up-to-date {
-    border-color:#1F9D61;
-    color:#14693F;
+    background:#fff;
+    border-color:#111;
+    color:#111;
   }
   .ma-facts {
     display:grid;
@@ -1043,11 +1046,11 @@
     margin:12px 16px 4px;
   }
   .ma-facts>div {
-    border-bottom:1px solid #EEF2F8;
+    border-bottom:1px solid #E5E5E5;
     padding:9px 0;
   }
   .ma-facts dt {
-    color:#8794A8;
+    color:#6B7280;
     font-size:.72rem;
     margin-bottom:3px;
   }
@@ -1055,13 +1058,13 @@
     margin:0;
     font-weight:700;
     font-size:.9rem;
-    color:#12233B;
+    color:#111;
   }
   .ma-owner {
     padding:12px 16px;
   }
   .ma-owner-label {
-    color:#8794A8;
+    color:#6B7280;
     font-size:.7rem;
     letter-spacing:.06em;
     font-weight:700;
@@ -1071,14 +1074,14 @@
     align-items:center;
     gap:10px;
     text-decoration:none;
-    color:#12233B;
+    color:#111;
     margin-top:6px;
   }
   .ma-ownavatar {
     width:38px;
     height:38px;
     border-radius:50%;
-    background:#1E40AF;
+    background:#111;
     color:#fff;
     display:grid;
     place-items:center;
@@ -1091,19 +1094,19 @@
   }
   .ma-owner-row small {
     display:block;
-    color:#8794A8;
+    color:#6B7280;
     font-size:.74rem;
   }
   .ma-owner-row svg {
     width:18px;
     height:18px;
     fill:none;
-    stroke:#1E40AF;
+    stroke:#111;
     stroke-width:2;
     margin-left:auto;
   }
   .ma-muted {
-    color:#8794A8;
+    color:#6B7280;
     font-size:.82rem;
     margin:6px 0;
   }
@@ -1123,9 +1126,9 @@
     font-size:.82rem;
     font-weight:700;
     text-decoration:none;
-    border:1px solid #C9D8F5;
+    border:1px solid #111;
     background:#fff;
-    color:#1E40AF;
+    color:#111;
     flex:1;
     white-space:nowrap;
   }
@@ -1137,9 +1140,9 @@
     stroke-width:2;
   }
   .ma-btn.primary {
-    background:#0B2440;
+    background:#111;
     color:#fff;
-    border-color:#0B2440;
+    border-color:#111;
     flex:1.4;
   }
   .ma-actions.sub .ma-btn {
@@ -1172,7 +1175,8 @@
     margin:0;
   }
   .ma-others-head a {
-    color:#2E5FD0;
+    color:#111;
+    text-decoration:underline;
     text-decoration:none;
     font-size:.8rem;
     font-weight:700;
@@ -1187,19 +1191,19 @@
     align-items:center;
     gap:12px;
     background:#fff;
+    border:1px solid #111;
     border-radius:14px;
     padding:10px 12px;
     text-decoration:none;
-    color:#12233B;
-    box-shadow:0 3px 12px rgba(11,36,64,.05);
+    color:#111;
   }
   .ma-othumb {
     width:48px;
     height:48px;
     border-radius:10px;
     overflow:hidden;
-    background:#E4EEFF;
-    color:#1E40AF;
+    background:#F2F2F2;
+    color:#111;
     display:grid;
     place-items:center;
     font-weight:800;
@@ -1220,14 +1224,14 @@
   }
   .ma-oinfo small {
     display:block;
-    color:#8794A8;
+    color:#6B7280;
     font-size:.72rem;
   }
   .ma-other>svg {
     width:16px;
     height:16px;
     fill:none;
-    stroke:#8794A8;
+    stroke:#111;
     stroke-width:2;
     flex:none;
   }
@@ -1236,13 +1240,15 @@
     font-weight:700;
     padding:5px 9px;
     border-radius:12px;
-    border:1px solid #E23B4E;
-    color:#C0283A;
+    border:1px solid #111;
+    background:#111;
+    color:#fff;
     white-space:nowrap;
   }
   .ma-badge.b-vaccinated,.ma-badge.b-up-to-date {
-    border-color:#1F9D61;
-    color:#14693F;
+    background:#fff;
+    border-color:#111;
+    color:#111;
   }
 }
 /* the search field is a bare input inside its own pill, in both themes */
@@ -1256,32 +1262,40 @@
   padding:0;
   margin:0;
 }
-/* ===== Mobile view in the dark theme: follows the app, stays readable ===== */
+/* ===== Mobile view in the dark theme: black and white, no tinted surfaces ===== */
 :root[data-theme="dark"] .ma-dash {
-  color:#E8EEF7;
+  color:#fff;
   background:transparent;
 }
 :root[data-theme="dark"] .ma-title-row h1 {
-  border-bottom-color:rgba(255,255,255,.32);
+  border-bottom-color:#fff;
 }
 :root[data-theme="dark"] .ma-count-pill {
-  background:rgba(255,255,255,.10);
-  color:#DCE7F8;
+  background:transparent;
+  border-color:rgba(255,255,255,.7);
+  color:#fff;
 }
-/* one glass surface for the search pill, the idle tabs and the secondary buttons */
+/* one monochrome surface for the search pill, the idle tabs and the secondary buttons */
 :root[data-theme="dark"] .ma-search,
 :root[data-theme="dark"] .ma-tabs a,
 :root[data-theme="dark"] .ma-btn {
-  background:rgba(255,255,255,.07);
-  border:1px solid rgba(255,255,255,.28);
-  box-shadow:none;
+  background:#111;
+  border:1px solid rgba(255,255,255,.55);
 }
 :root[data-theme="dark"] .ma-tabs a,
 :root[data-theme="dark"] .ma-btn {
   color:#fff;
 }
+:root[data-theme="dark"] .ma-tabs a.active {
+  background:#fff;
+  border-color:#fff;
+  color:#000;
+}
+:root[data-theme="dark"] .ma-tabs a.active span {
+  color:rgba(0,0,0,.6);
+}
 :root[data-theme="dark"] .ma-search svg {
-  stroke:#C3D2E8;
+  stroke:#fff;
 }
 :root[data-theme="dark"] .ma-search input {
   color:#fff;
@@ -1290,56 +1304,142 @@
   color:rgba(255,255,255,.55);
 }
 :root[data-theme="dark"] .ma-tabs a span {
-  color:rgba(255,255,255,.60);
+  color:rgba(255,255,255,.6);
 }
 :root[data-theme="dark"] .ma-card,
 :root[data-theme="dark"] .ma-other {
-  background:rgba(24,29,38,.86);
-  box-shadow:0 12px 30px -22px #000;
-  color:#F2F6FC;
+  background:#111;
+  border-color:rgba(255,255,255,.55);
+  color:#fff;
 }
 :root[data-theme="dark"] .ma-facts>div {
-  border-bottom-color:rgba(255,255,255,.09);
+  border-bottom-color:rgba(255,255,255,.18);
 }
 :root[data-theme="dark"] .ma-facts dt,
 :root[data-theme="dark"] .ma-owner-label,
 :root[data-theme="dark"] .ma-muted,
 :root[data-theme="dark"] .ma-oinfo small,
 :root[data-theme="dark"] .ma-owner-row small {
-  color:rgba(255,255,255,.55);
+  color:rgba(255,255,255,.6);
 }
 :root[data-theme="dark"] .ma-facts dd,
 :root[data-theme="dark"] .ma-owner-row {
-  color:#F2F6FC;
+  color:#fff;
 }
 :root[data-theme="dark"] .ma-ownavatar {
-  background:rgba(255,255,255,.14);
-  color:#fff;
+  background:#fff;
+  color:#000;
 }
 :root[data-theme="dark"] .ma-owner-row svg,
 :root[data-theme="dark"] .ma-other>svg {
-  stroke:#C3D2E8;
+  stroke:#fff;
 }
 :root[data-theme="dark"] .ma-othumb {
-  background:rgba(255,255,255,.10);
+  background:rgba(255,255,255,.12);
   color:#fff;
 }
 :root[data-theme="dark"] .ma-others-head a {
-  color:#BFD0EE;
+  color:#fff;
 }
 :root[data-theme="dark"] .ma-tag {
-  border-color:rgba(243,200,106,.60);
-  color:#F3C86A;
+  border-color:rgba(255,255,255,.7);
+  color:#fff;
 }
 :root[data-theme="dark"] .ma-tag.vax,
 :root[data-theme="dark"] .ma-badge {
-  border-color:rgba(255,138,138,.60);
-  color:#FF8A8A;
+  background:#fff;
+  border-color:#fff;
+  color:#000;
 }
 :root[data-theme="dark"] .ma-tag.vax.st-vaccinated,
 :root[data-theme="dark"] .ma-tag.vax.st-up-to-date,
 :root[data-theme="dark"] .ma-badge.b-vaccinated,
 :root[data-theme="dark"] .ma-badge.b-up-to-date {
-  border-color:rgba(111,224,168,.60);
-  color:#6FE0A8;
+  background:#111;
+  border-color:rgba(255,255,255,.7);
+  color:#fff;
+}
+/* ===== Phones: black-and-white Animals view, no tinted or glass background ===== */
+@media(max-width:700px) {
+  :root[data-theme] body .ma-dash {
+    color:#111;
+    background:transparent !important;
+  }
+  :root[data-theme="dark"] body .ma-dash {
+    color:#fff;
+  }
+  /* surfaces keep only a hairline border: no fill, no blur, no shadow */
+  :root[data-theme] body .ma-search,
+  :root[data-theme] body .ma-tabs a,
+  :root[data-theme] body .ma-card,
+  :root[data-theme] body .ma-other,
+  :root[data-theme] body .ma-btn {
+    background:transparent !important;
+    border:1px solid currentColor !important;
+    box-shadow:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  /* the selected pill and the primary action stay solid black on white, or white on black */
+  :root[data-theme] body .ma-tabs a.active {
+    background:#111 !important;
+    border-color:#111 !important;
+    color:#fff !important;
+  }
+  :root[data-theme] body .ma-btn.primary {
+    background:#111 !important;
+    border-color:#111 !important;
+    color:#fff !important;
+  }
+  :root[data-theme="dark"] body .ma-tabs a.active,
+  :root[data-theme="dark"] body .ma-btn.primary {
+    background:#fff !important;
+    border-color:#fff !important;
+    color:#000 !important;
+  }
+  :root[data-theme="dark"] body .ma-tabs a.active *,
+  :root[data-theme="dark"] body .ma-btn.primary * {
+    color:#000;
+  }
+  /* the bare text input must not draw its own box or navy text */
+  :root[data-theme] body .ma-search input {
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+    color:inherit !important;
+  }
+  :root[data-theme] body .ma-search svg {
+    stroke:currentColor;
+  }
+  /* tags, counters and thumbnails: outline only, no tint */
+  :root[data-theme] body .ma-count-pill,
+  :root[data-theme] body .ma-tag,
+  :root[data-theme] body .ma-badge,
+  :root[data-theme] body .ma-othumb,
+  :root[data-theme] body .ma-ownavatar {
+    background:transparent !important;
+    border:1px solid currentColor;
+    box-shadow:none !important;
+    color:inherit;
+  }
+  :root[data-theme="dark"] body .ma-ownavatar {
+    background:#fff !important;
+    color:#000;
+  }
+  :root[data-theme="dark"] body .ma-tag.vax,
+  :root[data-theme="dark"] body .ma-badge {
+    background:transparent !important;
+    color:inherit;
+  }
+}
+/* the phone page behind the mobile view stays a plain white / black sheet */
+@media(max-width:700px) {
+  body:has(.ma-dash) {
+    background:#fff !important;
+    background-image:none !important;
+  }
+  :root[data-theme="dark"] body:has(.ma-dash) {
+    background:#000 !important;
+    background-image:none !important;
+  }
 }
