@@ -2418,3 +2418,23 @@ body{
     box-shadow:0 10px 24px -18px rgba(0,0,0,.35)!important;
   }
 }
+
+/* Mobile previously killed the page background image, which removes any glass effect.
+   Restore the same backgrounds as desktop so frosted surfaces have something to blur. */
+@media(max-width:900px){
+  :root[data-theme] .app,
+  :root[data-theme] .main,
+  :root[data-theme] .content,
+  :root[data-theme] .m-dash,
+  :root[data-theme] .m-dash .m-body{background:transparent!important}
+  :root[data-theme="light"] body{
+    background:#EEF1F7!important;
+    background-image:url("../img/theme-light-bg-mobile.jpg?v=1")!important;
+    background-size:100% auto!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:scroll!important;
+  }
+  :root[data-theme="dark"] body{
+    background:#0A0A0A!important;
+    background-image:url("../img/theme-dark-bg-mobile.jpg?v=1")!important;
+    background-size:100% auto!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:scroll!important;
+  }
+}
