@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import icon, logo, theme_toggle %}
 {% block title %}Overview{% endblock %}
+{% block topbar_title %}Overview{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">{% endblock %}
 {% block body_class %}mobile-dash{% endblock %}
 {% block content %}

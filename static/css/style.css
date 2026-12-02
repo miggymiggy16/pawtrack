@@ -1061,6 +1061,7 @@ a.kpi:hover{filter:brightness(1.1)}
    All page content shifts with it so nothing is covered — system-wide. */
 .sidebar:hover{width:248px}
 .main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,transform .25s ease}
+.app:has(.sidebar:hover) .topbar{padding-left:calc(248px + 10px + 18px + 28px)}
 .app:has(.sidebar:hover) .content,.app:has(.sidebar:hover) .footer{margin-left:calc(248px + 10px + 18px)}
 .sidebar:hover .brand{justify-content:flex-start}
 .sidebar:hover .brand span:not(.logo-img){display:block}
