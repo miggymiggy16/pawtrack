@@ -55,6 +55,21 @@
       {% if can('reports.view') %}<a href="{{ url_for('reports') }}" title="Reports" class="{{ 'active' if ep.startswith('report') }}">{{ icon('file') }}<span>Reports</span></a>{% endif %}
       {% if can('activity.view') %}<a href="{{ url_for('activity_log') }}" title="Activity Logs" class="{{ 'active' if ep=='activity_log' }}">{{ icon('checks') }}<span>Activity</span></a>{% endif %}
     </nav>
+    <details class="profile-menu">
+      <summary class="user-btn" aria-expanded="false" title="{{ user.full_name or user.username }} — {{ role_label }}">
+        <span class="avatar">{{ (user.username or '?')[0]|upper }}</span>
+        <span class="who-name">{{ user.full_name or user.username }}</span>
+      </summary>
+      <div class="pm-pop">
+        <div class="pm-head">
+          <div>{{ user.full_name or user.username }}</div>
+          <small>{{ role_label }}</small>
+        </div>
+        {% if can('users.manage') %}<a href="{{ url_for('users') }}">{{ icon('users') }}<span>Users</span></a>{% endif %}
+        <a href="{{ url_for('settings') }}">{{ icon('settings' if can('settings.manage') else 'user') }}<span>{{ 'Settings' if can('settings.manage') else 'Profile' }}</span></a>
+        <form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button type="submit" title="Log out">{{ icon('logout') }}<span>Logout</span></button></form>
+      </div>
+    </details>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -89,21 +104,6 @@
           </div>
         </div>
         {% endif %}
-        <details class="profile-menu">
-          <summary class="user-btn" aria-expanded="false">
-            <span class="avatar">{{ (user.username or '?')[0]|upper }}</span>
-            <span class="who-name">{{ user.full_name or user.username }}</span>
-          </summary>
-          <div class="pm-pop">
-            <div class="pm-head">
-              <div>{{ user.full_name or user.username }}</div>
-              <small>{{ role_label }}</small>
-            </div>
-            {% if can('users.manage') %}<a href="{{ url_for('users') }}">{{ icon('users') }}<span>Users</span></a>{% endif %}
-            <a href="{{ url_for('settings') }}">{{ icon('settings' if can('settings.manage') else 'user') }}<span>{{ 'Settings' if can('settings.manage') else 'Profile' }}</span></a>
-            <form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button type="submit" title="Log out">{{ icon('logout') }}<span>Logout</span></button></form>
-          </div>
-        </details>
       </div>
     </header>
     <main class="content">
