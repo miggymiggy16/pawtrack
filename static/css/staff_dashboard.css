@@ -21,8 +21,52 @@
 }
 .sdb-actions {
   display:flex;
+  align-items:center;
+  justify-content:flex-end;
   gap:10px;
+  flex:1 1 auto;
   flex-wrap:wrap;
+}
+/* keep the search and both buttons on one line wherever there is room */
+@media(min-width:1000px) {
+  .sdb-actions {
+    flex-wrap:nowrap;
+  }
+}
+/* find animal now sits in the page head, with the quick-find chips on the row under it */
+.sdb-findhead {
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex:0 1 320px;
+  min-width:220px;
+  margin:0;
+}
+.sdb-findhead .ico {
+  position:absolute;
+  left:14px;
+  width:18px;
+  height:18px;
+  color:var(--muted);
+  pointer-events:none;
+}
+.sdb-findhead input {
+  flex:1;
+  min-width:0;
+  padding-left:42px;
+  min-height:44px;
+}
+.sdb-quick {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:-4px 0 20px;
+}
+.sdb-quick-l {
+  font-size:.8rem;
+  font-weight:700;
+  color:var(--muted);
 }
 /* KPI strip */
 .sdb-stats {
@@ -78,11 +122,11 @@
 .sdb-kpi.bad .kn {
   color:var(--bad);
 }
-.sdb-kpi .kf {
+.sdb-kpi .kc {
   display:block;
-  font-size:.74rem;
-  font-weight:600;
-  color:var(--warn);
+  margin-top:2px;
+  font-size:.76rem;
+  color:var(--muted);
 }
 /* two-column body */
 .sdb-grid {
@@ -92,7 +136,7 @@
   align-items:start;
   margin-bottom:18px;
 }
-.sdb-side {
+.sdb-side,.sdb-col {
   display:flex;
   flex-direction:column;
   gap:18px;
@@ -459,22 +503,7 @@
   width:18px;
   height:18px;
 }
-/* find animal */
-.sdb-find {
-  display:flex;
-  gap:10px;
-  align-items:center;
-}
-.sdb-find input {
-  flex:1;
-  min-width:0;
-}
-.sdb-rec {
-  margin-top:12px;
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-}
+/* quick find chips */
 .sdb-chip {
   display:inline-flex;
   align-items:center;
@@ -492,6 +521,17 @@
   font-weight:800;
   font-size:.72rem;
   color:var(--muted);
+}
+.sdb-chip i:first-of-type {
+  display:inline-grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:5px;
+  background:rgba(148,163,184,.2);
+}
+:root[data-theme="light"] .sdb-chip i:first-of-type {
+  background:#E6EAEF;
 }
 .sdb-chip:hover {
   border-color:var(--light);
@@ -520,6 +560,10 @@
   }
   .sdb-actions {
     width:100%;
+  }
+  .sdb-findhead {
+    flex:1 1 100%;
+    max-width:none;
   }
   .sdb-actions .btn {
     flex:1;

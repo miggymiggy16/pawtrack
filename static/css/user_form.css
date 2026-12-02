@@ -1,0 +1,61 @@
+/* ===== User form (Add / Edit user) — compact boxes, works as a page and in the pop-up ===== */
+/* the pop-up stays narrow: one field per row instead of the wide two-column layout */
+.fm-dialog.uf-page {
+  width: min(540px, calc(100vw - 24px));
+  max-width: min(540px, calc(100vw - 24px));
+}
+.fm-dialog.uf-page .form-grid {
+  grid-template-columns: 1fr;
+}
+.uf-page .card {
+  padding: 14px 16px;
+}
+.uf-page .form-grid {
+  gap: 0 14px;
+}
+.uf-page .field {
+  margin-bottom: 10px;
+}
+.uf-page .field label {
+  font-size: .8rem;
+  margin-bottom: 4px;
+}
+.uf-page input,
+.uf-page select {
+  height: 34px;
+  padding: 0 10px;
+  font-size: .88rem;
+}
+.uf-page .field small {
+  font-size: .72rem;
+  line-height: 1.35;
+}
+.uf-page .field.full {
+  grid-column: 1 / -1;
+}
+/* eye button inside the password box, sized for the small field */
+.uf-page .pw-eye,
+:root[data-theme] .uf-page .pw button.pw-eye,
+:root[data-theme="light"] .uf-page .pw button.pw-eye {
+  width: 26px;
+  height: 26px;
+  right: 4px;
+}
+.uf-page .pw-eye .ico {
+  width: 16px;
+  height: 16px;
+}
+.uf-page .pw input,
+:root[data-theme] .uf-page .pw input,
+:root[data-theme="light"] .uf-page .pw input {
+  padding-right: 38px;
+}
+.uf-page .check {
+  margin: 2px 0 10px;
+}
+.uf-page .actions {
+  margin-top: 4px;
+}
+.uf-page .actions .btn {
+  height: 38px;
+}

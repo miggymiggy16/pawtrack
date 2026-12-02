@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ static_v('css/style.css') }}">
 <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}" type="image/png">
 <link rel="shortcut icon" href="{{ url_for('static', filename='img/favicon.png') }}" type="image/png">
 {% block head %}{% endblock %}
@@ -145,7 +145,7 @@
   <div class="fm-body" data-fm-body></div>
 </dialog>
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ static_v('js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/form_modal.js') }}?v=20261129a"></script>
 {% block scripts %}{% endblock %}
 </body>

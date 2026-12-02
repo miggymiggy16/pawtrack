@@ -22,44 +22,45 @@
     });
   })();
 
-  // Confirmation dialog for any <form data-confirm="message">
+  // Confirmation dialog for any <form data-confirm="message">. Delegated on the document so
+  // it also covers forms that arrive later inside a pop-up.
   const dlg = document.getElementById('confirmDialog');
-  document.querySelectorAll('form[data-confirm]').forEach(form => {
-    form.addEventListener('submit', e => {
-      if (form.dataset.ok === '1') return;
-      e.preventDefault();
-      if (!dlg || !dlg.showModal) { if (confirm(form.dataset.confirm)) { form.dataset.ok = '1'; form.submit(); } return; }
-      dlg.querySelector('[data-msg]').textContent = form.dataset.confirm;
-      dlg.showModal();
-      dlg.querySelector('[data-yes]').onclick = () => { dlg.close(); form.dataset.ok = '1'; form.submit(); };
-      dlg.querySelector('[data-no]').onclick = () => dlg.close();
-    });
+  document.addEventListener('submit', e => {
+    const form = e.target.closest && e.target.closest('form[data-confirm]');
+    if (!form || form.dataset.ok === '1') return;
+    e.preventDefault();
+    if (!dlg || !dlg.showModal) { if (confirm(form.dataset.confirm)) { form.dataset.ok = '1'; form.submit(); } return; }
+    dlg.querySelector('[data-msg]').textContent = form.dataset.confirm;
+    dlg.showModal();
+    dlg.querySelector('[data-yes]').onclick = () => { dlg.close(); form.dataset.ok = '1'; form.submit(); };
+    dlg.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => dlg.close(); });   // every cancel control
   });
 
-  document.querySelectorAll('[data-toggle-pw]').forEach(btn => btn.addEventListener('click', () => {
-    const input = document.getElementById(btn.dataset.togglePw);
-    input.type = input.type === 'password' ? 'text' : 'password';
-    btn.textContent = input.type === 'password' ? 'Show' : 'Hide';
-  }));
-  // Login page: press and HOLD the eye to show the password; release it and the password is masked again.
-  document.querySelectorAll('[data-hold-pw]').forEach(btn => {
-    const input = document.getElementById(btn.dataset.holdPw);
+  /* Password show/hide. Delegated on the document so it also works for forms that
+     arrive later inside a pop-up: the eye (data-toggle-eye) and the older Show button. */
+  const pwState = (btn, input) => {
+    const shown = input.type === 'text';
+    if (btn.classList.contains('pw-eye')) {
+      btn.classList.toggle('on', shown);
+      btn.setAttribute('aria-pressed', shown ? 'true' : 'false');
+      const label = shown ? 'Hide password' : 'Show password';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    } else {
+      btn.textContent = shown ? 'Hide' : 'Show';
+    }
+  };
+  document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('[data-toggle-eye], [data-toggle-pw]');
+    if (!btn) return;
+    const input = document.getElementById(btn.dataset.toggleEye || btn.dataset.togglePw);
     if (!input) return;
-    let shown = false;
-    const show = () => { if (shown) return; shown = true; input.type = 'text'; btn.classList.add('holding'); };
-    const hide = () => { if (!shown) return; shown = false; input.type = 'password'; btn.classList.remove('holding'); };
-    btn.addEventListener('mousedown', show);
-    window.addEventListener('mouseup', hide);            // releasing anywhere masks it again
-    btn.addEventListener('touchstart', e => { e.preventDefault(); show(); }, { passive: false });
-    window.addEventListener('touchend', hide);
-    window.addEventListener('touchcancel', hide);
-    btn.addEventListener('keydown', e => {               // hold Space or Enter while focused
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(); }
-    });
-    btn.addEventListener('keyup', e => {
-      if (e.key === ' ' || e.key === 'Enter') hide();
-    });
-    btn.addEventListener('blur', hide);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    pwState(btn, input);
+  });
+  document.querySelectorAll('[data-toggle-eye], [data-toggle-pw]').forEach(btn => {
+    const input = document.getElementById(btn.dataset.toggleEye || btn.dataset.togglePw);
+    if (input) pwState(btn, input);
   });
   document.querySelectorAll('.flash button').forEach(b => b.addEventListener('click', () => b.parentElement.remove()));
   document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
@@ -397,5 +398,45 @@ document.querySelectorAll('input[data-autosubmit]').forEach(inp => inp.addEventL
       side.classList.remove('open');
       document.body.classList.remove('menu-open');
     }
+  });
+})();
+
+
+/* Calendar icon -> open the native date picker (Vaccination Monitoring + Sales). */
+(function () {
+  document.addEventListener('click', function (e) {
+    var wrap = e.target.closest && e.target.closest('.mv-date');
+    if (!wrap) return;
+    if (e.target.closest && e.target.closest('input')) return;
+    var input = wrap.querySelector('input[type="date"]');
+    if (!input) return;
+    e.preventDefault();
+    try {
+      if (input.showPicker) { input.showPicker(); }
+      else { input.focus(); }
+    } catch (err) { input.focus(); }
+  });
+})();
+// Sales: one calendar toggle beside search reveals From/To (same behaviour as Vaccination Monitoring).
+(function () {
+  var btn = document.getElementById('salesCalBtn');
+  var panel = document.getElementById('salesDateFilters');
+  if (!btn || !panel) return;
+  function set(open) {
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () {
+    set(btn.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('click', function (e) {
+    if (panel.hidden) return;
+    if (panel.contains(e.target) || btn.contains(e.target)) return;
+    set(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || panel.hidden) return;
+    set(false);
+    btn.focus();
   });
 })();
