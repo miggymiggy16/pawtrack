@@ -1064,7 +1064,7 @@ a.kpi:hover{filter:brightness(1.1)}
 /* hovering the rail opens it up and shows the name of every item.
    All page content shifts with it so nothing is covered — system-wide. */
 .sidebar:hover{width:248px}
-.main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,transform .25s ease}
+.main,.topbar,.content,.footer,.mobile-head,.mobile-nav{transition:margin-left .18s ease,padding-left .18s ease,transform .25s ease}
 .app:has(.sidebar:hover) .topbar{padding-left:calc(248px + 10px + 18px + 28px)}
 .app:has(.sidebar:hover) .content,.app:has(.sidebar:hover) .footer{margin-left:calc(248px + 10px + 18px)}
 .sidebar:hover .brand{justify-content:flex-start}
@@ -1744,15 +1744,19 @@ html.fm-open{overflow:hidden}
   --shell-bg:rgba(10,16,27,.10);
   --shell-line:rgba(255,255,255,.22);
   --shell-shadow:0 40px 90px -36px rgba(0,0,0,.4);
+  --shell-blur:5px;
+  --topbar-blur:4px;
   --rail-bg:linear-gradient(180deg,rgba(20,42,71,.45) 0%,rgba(7,18,31,.45) 100%);
   --topbar-bg:rgba(12,17,27,.14);
   --panel:rgba(24,29,38,.18);
 }
 :root[data-theme="light"]{
-  /* frosted glass over the pale branded background */
+  /* frosted blue-gray glass over the pale branded background */
   --shell-bg:rgba(196,207,225,.45);
   --shell-line:rgba(255,255,255,.95);
   --shell-shadow:0 30px 64px -34px rgba(16,32,60,.28);
+  --shell-blur:13px;
+  --topbar-blur:13px;
   --rail-bg:linear-gradient(180deg,rgba(20,55,99,.82) 0%,rgba(10,33,64,.82) 100%);
   --topbar-bg:rgba(210,220,236,.62);
   --panel:rgba(198,210,230,.68);
@@ -1763,28 +1767,27 @@ html.fm-open{overflow:hidden}
    The images already contain the pet photo, paw prints and curved shapes. */
 body{
   display:flow-root;
+  position:relative;
+  isolation:isolate;
   background-color:#E9EFF8;
-  background-image:url("../img/theme-light-bg.jpg?v=1");
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
-  background-attachment:fixed;
+  background-image:none;
 }
-:root[data-theme="light"] body{
-  background-color:#E9EFF8;
-  background-image:url("../img/theme-light-bg.jpg?v=1");
+body::before{
+  content:"";
+  position:fixed;
+  inset:-12px;
+  z-index:-1;
+  pointer-events:none;
+  background-image:linear-gradient(120deg,rgba(239,245,253,.58),rgba(225,234,247,.34) 52%,rgba(241,246,252,.56)),url("../img/theme-light-bg.jpg?v=2");
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
-  background-attachment:fixed;
+  filter:blur(3px) saturate(.82);
+  transform:scale(1.02);
 }
-:root[data-theme="dark"] body{
-  background-color:#16233B;
-  background-image:url("../img/theme-dark-bg.jpg?v=1");
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
-  background-attachment:fixed;
+:root[data-theme="dark"] body{background-color:#16233B}
+:root[data-theme="dark"] body::before{
+  background-image:linear-gradient(120deg,rgba(8,19,40,.52),rgba(12,27,51,.34) 52%,rgba(8,18,38,.50)),url("../img/theme-dark-bg.jpg?v=2");
 }
 
 /* the window itself */
@@ -1798,8 +1801,8 @@ body{
   border:1px solid var(--shell-line);
   box-shadow:var(--shell-shadow);
   overflow:hidden;
-  backdrop-filter:blur(5px) saturate(115%);
-  -webkit-backdrop-filter:blur(5px) saturate(115%);
+  backdrop-filter:blur(var(--shell-blur)) saturate(125%);
+  -webkit-backdrop-filter:blur(var(--shell-blur)) saturate(125%);
 }
 /* the header runs the full width of the window; the page content clears the rail */
 .main{margin-left:0;height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
@@ -1823,7 +1826,7 @@ body{
 
 /* top bar: frosted strip that stops at the window edge */
 .topbar{position:sticky;top:0;z-index:100;min-height:72px;padding-left:calc(var(--rail-w) + 10px + 18px + 28px);background:var(--topbar-bg);border-bottom:1px solid var(--shell-line);border-radius:var(--shell-radius) var(--shell-radius) 0 0;
-  backdrop-filter:blur(4px) saturate(115%);-webkit-backdrop-filter:blur(4px) saturate(115%)}
+  backdrop-filter:blur(var(--topbar-blur)) saturate(125%);-webkit-backdrop-filter:blur(var(--topbar-blur)) saturate(125%)}
 /* content scrolls beneath the fixed topbar, never over it */
 .content{position:relative;z-index:1}
 :root[data-theme="light"] .topbar{background:var(--topbar-bg);border-bottom-color:var(--shell-line)}
@@ -1855,6 +1858,7 @@ body{
   body,
   :root[data-theme="light"] body{background:#F2F6FC;background-image:none}
   :root[data-theme="dark"] body{background:#0A0A0A;background-image:none}
+  body::before{display:none}
   .app,.pos-page .app{margin:0;height:auto;min-height:100vh;border:0;border-radius:0;
     background:var(--surface);box-shadow:none;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
   .main,.pos-page .main{margin-left:0;height:auto;overflow:visible}
@@ -2135,9 +2139,7 @@ body{
 
 /* ======================================================================
    SURFACE TREATMENT (visual styling only, no layout changes)
-   DARK MODE: subtle glassmorphism — translucent surfaces, soft blur.
-   LIGHT MODE: solid soft off-white surfaces, visible borders, gentle
-   floating shadows — no blur, no glass.
+   Both themes use translucent surfaces; light mode uses brighter pearl glass.
    ====================================================================== */
 :root[data-theme="dark"]{
   --surface-glass:rgba(24,29,38,.42);
@@ -2348,8 +2350,8 @@ body{
   background:rgba(192,205,226,.66) !important;
   border-color:rgba(255,255,255,.90) !important;
   box-shadow:0 10px 24px -16px rgba(16,32,60,.28) !important;
-  backdrop-filter:blur(10px) saturate(130%) !important;
-  -webkit-backdrop-filter:blur(10px) saturate(130%) !important;
+  backdrop-filter:blur(13px) saturate(140%) !important;
+  -webkit-backdrop-filter:blur(13px) saturate(140%) !important;
 }
 :root[data-theme="dark"] .card,
 :root[data-theme="dark"] .stat,
@@ -2379,6 +2381,8 @@ body{
   background:rgba(20,27,42,.12) !important;
   border-color:rgba(175,205,245,.32) !important;
   box-shadow:0 10px 24px -18px rgba(0,0,0,.35) !important;
+  backdrop-filter:blur(10px) saturate(130%) !important;
+  -webkit-backdrop-filter:blur(10px) saturate(130%) !important;
 }
 /* frosted glass buttons that keep text readable */
 :root[data-theme] button,
@@ -2444,8 +2448,8 @@ body{
     background:rgba(192,205,226,.66)!important;
     border-color:rgba(255,255,255,.90)!important;
     box-shadow:0 10px 24px -16px rgba(16,32,60,.28)!important;
-    backdrop-filter:blur(10px) saturate(130%)!important;
-    -webkit-backdrop-filter:blur(10px) saturate(130%)!important;
+    backdrop-filter:blur(13px) saturate(140%)!important;
+    -webkit-backdrop-filter:blur(13px) saturate(140%)!important;
   }
   :root[data-theme="dark"] .m-dash .m-kpi,
   :root[data-theme="dark"] .m-dash .m-card,
@@ -2463,6 +2467,8 @@ body{
     background:rgba(20,27,42,.12)!important;
     border-color:rgba(175,205,245,.32)!important;
     box-shadow:0 10px 24px -18px rgba(0,0,0,.35)!important;
+    backdrop-filter:blur(10px) saturate(130%)!important;
+    -webkit-backdrop-filter:blur(10px) saturate(130%)!important;
   }
 }
 
