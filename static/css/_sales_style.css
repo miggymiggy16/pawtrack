@@ -503,3 +503,97 @@ body.sales-page .sl-search-box input,body.my-sales-page .sl-search-box input {
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+/* Sales (POS): search sits on the same row as the other filters, the calendar button
+   sits beside it like Vaccination Monitoring, and From/To drop down from the icon */
+.sales-page .sl-filters{
+  grid-template-columns:1.5fr 1fr 1fr 1fr auto;
+  /* the From/To panel drops out of this card, so the card has to paint above
+     the stat cards and top items panels that follow it */
+  position:relative;
+  z-index:40;
+  overflow:visible;
+}
+.sales-page .sl-filters .sl-field-search{
+  max-width:none;
+  flex:none;
+}
+@media(max-width:1200px){
+  .sales-page .sl-filters{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width:760px){
+  .sales-page .sl-filters{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:420px){
+  .sales-page .sl-filters{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+.sales-page .sl-search-row{
+  position:relative;
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+}
+.sales-page .sl-search-row .sl-search-box{
+  flex:1 1 auto;
+  min-width:0;
+  position:relative;
+}
+.sales-page .sl-search-row .sl-search-box input{
+  width:100%;
+  height:100%;
+  padding-left:38px;
+}
+.sales-page .sl-search-row .vm-filter-btn{
+  width:40px;
+  min-width:40px;
+  align-self:stretch;
+}
+.sales-page .sl-date-panel{
+  display:none;
+  position:absolute;
+  right:0;
+  top:calc(100% + 8px);
+  z-index:60;
+  width:260px;
+  max-width:calc(100vw - 32px);
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  align-items:end;
+  padding:14px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:14px;
+  box-shadow:0 24px 48px -24px rgba(0,0,0,.55);
+}
+.sales-page .sl-date-panel:not([hidden]){
+  display:grid;
+}
+.sales-page .sl-date-panel label{
+  color:var(--muted);
+}
+
+/* calendar button: a dot and a tinted icon while a date range is applied
+   (the From/To panel stays closed until it is clicked) */
+.sales-page .vm-filter-btn {
+  position: relative;
+}
+.sales-page .vm-filter-btn.has-dates {
+  border-color: var(--info);
+  color: var(--info);
+}
+.sales-page .vm-filter-btn.has-dates::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--info);
+}

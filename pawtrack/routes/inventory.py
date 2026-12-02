@@ -7,8 +7,8 @@ from flask import abort, flash, redirect, render_template, request, url_for
 
 from ..config import CATEGORIES, MAX_QTY, VACCINE_TYPES
 from ..extensions import app
-from ..helpers import (delete_product_image, item_image_url, now_str,
-                       parse_date, parse_money, read_product_image,
+from ..helpers import (delete_product_image, item_image_url, now_str, page_slice,
+                       pager_numbers, parse_date, parse_money, read_product_image,
                        store_product_image, year_has_at_most_4_digits)
 from ..security import admin_required, can, current_user, permission_required
 from ..services.inventory import add_transaction, enriched_inventory, inventory_counts
@@ -95,12 +95,15 @@ def inventory():
              "out": lambda i: i["stock_status"] == "Out of Stock",
              "expired": lambda i: i["expiry_status"] == "Expired",
              "expiring": lambda i: i["expiry_status"] == "Expiring Soon"}
-    rows = [i for i in items
-            if (not args["q"] or args["q"].lower() in
-                (i["item_name"] + i["item_id"] + i["supplier"] + i["category"]).lower())
-            and (not args["category"] or i["category"] == args["category"])
-            and (args["view"] not in views or views[args["view"]](i))]
-    return render_template("inventory.html", rows=rows, args=args, categories=CATEGORIES,
+    matched = [i for i in items
+               if (not args["q"] or args["q"].lower() in
+                   (i["item_name"] + i["item_id"] + i["supplier"] + i["category"]).lower())
+               and (not args["category"] or i["category"] == args["category"])
+               and (args["view"] not in views or views[args["view"]](i))]
+    shown, page, pages = page_slice(matched, request.args.get("page", "1"))
+    return render_template("inventory.html", rows=shown, total=len(matched), page=page, pages=pages,
+                           page_args={k: v for k, v in args.items() if v},
+                           page_links=pager_numbers(page, pages), args=args, categories=CATEGORIES,
                            counts=inventory_counts(items), readonly=readonly)
 
 

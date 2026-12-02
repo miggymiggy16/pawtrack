@@ -49,6 +49,8 @@ def user_new():
     form = {"role": "staff", "active": True}
     if request.method == "POST":
         form, errors = validate_user(request.form)
+        if form["role"] == "admin":        # one Administrator account only
+            errors.append("There is only one Administrator account. Choose Veterinary Staff or Cashier.")
         password = request.form.get("password", "")
         errors.extend(password_errors(password))
         if errors:
@@ -74,6 +76,8 @@ def user_edit(user_id):
     if request.method == "POST":
         form, errors = validate_user(request.form, existing=target)
         me = current_user()
+        if form["role"] == "admin" and target["role"] != "admin":
+            errors.append("There is only one Administrator account.")
         if target["user_id"] == me["user_id"] and (form["role"] != "admin" or not form["active"]):
             errors.append("You cannot remove your own admin role or deactivate yourself.")
         if target["role"] == "admin" and (form["role"] != "admin" or not form["active"]) \

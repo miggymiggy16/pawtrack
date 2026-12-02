@@ -11,7 +11,7 @@ from ..config import OWNERSHIP_CHOICES, SEX_CHOICES, SPECIES_CHOICES, UP_TO_DATE
 from ..extensions import app
 from ..helpers import (animal_photo_url, delete_animal_photo, now_str,
                        parse_date, read_product_image, store_animal_photo,
-                       valid_email, year_has_at_most_4_digits)
+                       valid_email, year_has_4_digits)
 from ..security import (admin_required, current_user, permission_required,
                         safe_next)
 from ..services.inventory import adjust_vaccine_stock
@@ -62,8 +62,8 @@ def validate_animal(form, existing=None):
         f["owner_name"] = f["owner_mobile"] = f["owner_email"] = ""
     if not f["registration_date"]:
         f["registration_date"] = date.today().isoformat()
-    elif not year_has_at_most_4_digits(f["registration_date"]):
-        errors.append("Registration date year must have at most 4 digits.")
+    elif not year_has_4_digits(f["registration_date"]):
+        errors.append("Registration date year must have exactly 4 digits.")
     elif not parse_date(f["registration_date"]):
         errors.append("Registration date is not a valid date.")
     elif parse_date(f["registration_date"]) > date.today():

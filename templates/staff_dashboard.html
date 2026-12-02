@@ -9,18 +9,27 @@
 {% block content %}
 <div class="sdb-head">
   <div><h1>Overview</h1><p>{{ today|fmt_date }}</p></div>
-  <div class="sdb-actions"><a class="btn" href="{{ url_for('animal_new') }}" data-modal-form data-modal-title="Register animal">{{ icon('plus') }}Register animal</a><a class="btn ghost" href="{{ url_for('vaccination_new') }}" data-modal-form data-modal-title="Add vaccination">{{ icon('shield') }}Record vaccination</a></div>
+  <div class="sdb-actions">
+    <form class="sdb-findhead" method="get" action="{{ url_for('animals_list') }}" role="search">
+      {{ icon('search') }}
+      <label class="sr" for="qs">Animal ID or name</label>
+      <input id="qs" name="q" placeholder="Find animal: PT-0001 or name" autocomplete="off">
+    </form>
+    <a class="btn ghost" href="{{ url_for('animal_new') }}" data-modal-form data-modal-title="Register animal">{{ icon('plus') }}Register animal</a><a class="btn" href="{{ url_for('vaccination_new') }}" data-modal-form data-modal-title="Add vaccination">{{ icon('shield') }}Record vaccination</a>
+  </div>
 </div>
+{% if recent_animals %}<div class="sdb-quick"><span class="sdb-quick-l">Quick find:</span>{% for a in recent_animals %}<a class="sdb-chip" href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><i>{{ (a.species or '?')[:1]|upper }}</i>{{ a.animal_name }}<i>{{ a.animal_id }}</i></a>{% endfor %}</div>{% endif %}
 {% if problems %}<div class="notice warn" role="alert">Some data could not be loaded ({{ problems|join(', ') }}).</div>{% endif %}
 
 <div class="sdb-stats">
-  <a class="sdb-kpi plain" href="{{ url_for('animals_list') }}"><span class="kl">Registered animals</span><span class="kn">{{ cards.animals }}</span></a>
-  <a class="sdb-kpi ok" href="{{ url_for('vaccinations') }}"><span class="kl">Recorded today</span><span class="kn">{{ cards.today }}</span></a>
-  <a class="sdb-kpi info" href="{{ url_for('vaccinations', status='Upcoming') }}"><span class="kl">Upcoming</span><span class="kn">{{ cards.due - cards.due_today }}</span>{% if cards.due_today %}<span class="kf">+ {{ cards.due_today }} due today</span>{% endif %}</a>
-  <a class="sdb-kpi {{ 'bad' if cards.overdue }}" href="{{ url_for('vaccinations', status='Overdue') }}"><span class="kl">Overdue</span><span class="kn">{{ cards.overdue }}</span></a>
+  <a class="sdb-kpi plain" href="{{ url_for('animals_list') }}"><span class="kl">Registered animals</span><span class="kn">{{ cards.animals }}</span><span class="kc">Dogs and cats on file</span></a>
+  <a class="sdb-kpi ok" href="{{ url_for('vaccinations') }}"><span class="kl">Recorded today</span><span class="kn">{{ cards.today }}</span><span class="kc">{% if cards.today %}Vaccination{{ 's' if cards.today != 1 }} recorded today{% else %}No vaccinations yet today{% endif %}</span></a>
+  <a class="sdb-kpi info" href="{{ url_for('vaccinations', status='Upcoming') }}"><span class="kl">Upcoming</span><span class="kn">{{ cards.due - cards.due_today }}</span><span class="kc">{% if cards.due_today %}{{ cards.due_today }} due today{% else %}Nothing due soon{% endif %}</span></a>
+  <a class="sdb-kpi {{ 'bad' if cards.overdue }}" href="{{ url_for('vaccinations', status='Overdue') }}"><span class="kl">Overdue</span><span class="kn">{{ cards.overdue }}</span><span class="kc">{% if cards.overdue %}Needs action now{% else %}All caught up{% endif %}</span></a>
 </div>
 
 <div class="sdb-grid">
+  <div class="sdb-col">
   <section class="sdb-card overdue" aria-label="Overdue vaccinations">
     <div class="sdb-ch">
       <h2>Overdue</h2><span class="sdb-count">{{ cards.overdue }}</span>
@@ -49,6 +58,24 @@
       {% else %}{{ icon('checks') }}<span>Upcoming: nothing due &middot; no vaccines coming up</span>{% endif %}
     </div>
   </section>
+
+  <section class="sdb-card" aria-label="Animals without a record">
+    <div class="sdb-ch"><h2>No record yet</h2><span class="sdb-hint">{{ no_record_total }} animal{{ 's' if no_record_total != 1 }}</span></div>
+    {% if no_record %}
+    <ul class="sdb-rows">
+      {% for a in no_record %}
+      <li class="sdb-row simple up">
+        <a class="sdb-av sp-{{ (a.species or 'other')|lower }}" href="{{ url_for('animal_view', animal_id=a.animal_id) }}" aria-label="{{ a.animal_name }}">{{ (a.species or '?')[:1]|upper }}</a>
+        <span class="sdb-main"><a href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><b>{{ a.animal_name }}</b></a><small>{{ a.animal_id }}</small></span>
+        <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=a.animal_id) }}" data-modal-form data-modal-title="Add vaccination">Record</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="sdb-empty">{{ icon('checks') }}<span>All animals have a record.</span></div>
+    {% endif %}
+  </section>
+  </div>
 
   <div class="sdb-side">
     {% set stock_total = namespace(n=0) %}
@@ -83,8 +110,8 @@
     {% set inv_alerts = feed|selectattr('group', 'equalto', 'inventory')|list %}
     <section class="sdb-card" aria-label="Inventory alerts">
       <div class="sdb-ch">
-        <h2>Inventory alerts</h2>{% if inv_alerts %}<span class="sdb-count info">{{ inv_alerts|length }}</span>{% endif %}
-        <span class="sdb-hint">Overdue alerts are in the list on the left</span>
+        <h2>Inventory alerts</h2>
+        {% if inv_alerts %}<span class="sdb-hint">{{ inv_alerts|length }} item{{ 's' if inv_alerts|length != 1 }} need{{ 's' if inv_alerts|length == 1 }} attention</span>{% endif %}
       </div>
       {% if inv_alerts %}
       <ul class="sdb-alerts">
@@ -130,33 +157,5 @@
     {% if upcoming_more %}<div class="sdb-foot"><a href="{{ url_for('vaccinations', status='Upcoming') }}">+{{ upcoming_more }} more upcoming</a></div>{% endif %}
   </section>
 
-  <div class="sdb-side">
-    <section class="sdb-card" aria-label="Find animal">
-      <div class="sdb-ch"><h2>Find animal</h2></div>
-      <form class="sdb-find" method="get" action="{{ url_for('animals_list') }}" role="search">
-        <label class="sr" for="qs">Animal ID or name</label>
-        <input id="qs" name="q" placeholder="PT-0001 or name" autocomplete="off">
-        <button class="btn" type="submit">{{ icon('search') }}Search</button>
-      </form>
-      {% if recent_animals %}<div class="sdb-rec">{% for a in recent_animals %}<a class="sdb-chip" href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><i>{{ (a.species or '?')[:1]|upper }}</i>{{ a.animal_name }}<i>{{ a.animal_id }}</i></a>{% endfor %}</div>{% endif %}
-    </section>
-
-    <section class="sdb-card" aria-label="Animals without a record">
-      <div class="sdb-ch"><h2>No record yet</h2><span class="sdb-count info">{{ no_record_total }}</span></div>
-      {% if no_record %}
-      <ul class="sdb-rows">
-        {% for a in no_record %}
-        <li class="sdb-row simple up">
-          <a class="sdb-av sp-{{ (a.species or 'other')|lower }}" href="{{ url_for('animal_view', animal_id=a.animal_id) }}" aria-label="{{ a.animal_name }}">{{ (a.species or '?')[:1]|upper }}</a>
-          <span class="sdb-main"><a href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><b>{{ a.animal_name }}</b></a><small>{{ a.animal_id }}</small></span>
-          <a class="btn sm ghost" href="{{ url_for('vaccination_new', animal_id=a.animal_id) }}" data-modal-form data-modal-title="Add vaccination">Record</a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="sdb-empty">{{ icon('checks') }}<span>All animals have a record.</span></div>
-      {% endif %}
-    </section>
-  </div>
 </div>
 {% endblock %}

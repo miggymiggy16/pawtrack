@@ -108,13 +108,24 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--royal)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
 .filters .field{margin:0}
 .pw{position:relative} .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--royal);color:#fff;border:0;border-radius:var(--radius-sm);padding:5px 12px;cursor:pointer;font:600 .82rem var(--font)}
-.pw input{padding-right:70px}
-/* login page: eye that reveals the password only while it is held down */
-.pw .pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;display:grid;place-items:center;
-  border:0;border-radius:var(--radius-sm);background:none;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none}
-.pw .pw-eye:hover{color:var(--light);background:rgba(163,160,149,.12)}
-.pw .pw-eye.holding{color:var(--ok);background:rgba(76,195,138,.14)}
+/* login page: eye that shows and hides the password (icon only, no button box) */
+.pw .pw-eye,
+:root[data-theme] .pw button.pw-eye,
+:root[data-theme="light"] .pw button.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;
+  display:grid;place-items:center;border:0;border-radius:var(--radius-sm);background:none;box-shadow:none;
+  color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.pw .pw-eye:hover,
+:root[data-theme] .pw button.pw-eye:hover,
+:root[data-theme="light"] .pw button.pw-eye:hover{color:var(--light);background:rgba(163,160,149,.16)}
+.pw .pw-eye.on,
+:root[data-theme] .pw button.pw-eye.on,
+:root[data-theme="light"] .pw button.pw-eye.on{color:var(--ok);background:rgba(76,195,138,.18)}
 .pw .pw-eye .ico{width:18px;height:18px}
+/* keep the typed password clear of the eye */
+.pw input,
+:root[data-theme] .pw input,
+:root[data-theme="light"] .pw input{padding-right:46px}
 
 /* ---------- tables ---------- */
 .table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line)}

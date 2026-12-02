@@ -8,7 +8,8 @@ from flask import abort, flash, redirect, render_template, request, url_for
 
 from ..config import VACCINE_SUGGESTIONS
 from ..extensions import app
-from ..helpers import now_str, parse_date, valid_email, year_has_at_most_4_digits
+from ..helpers import (now_str, page_slice, pager_numbers, parse_date, valid_email,
+                       year_has_at_most_4_digits)
 from ..security import (admin_required, current_user, permission_required,
                         safe_next)
 from ..services.email import build_message, notify
@@ -128,7 +129,10 @@ def vaccinations():
                                  (r.get("next_due_date") or "") if r["status"] in urgency else ""))
     animal = next((a for a in load("animals") if a["animal_id"] == args["animal_id"]), None)
     filters_active = any(args[k] for k in ("q", "vaccine", "due_from", "due_to", "animal_id"))
-    return render_template("vaccination.html", rows=filtered, args=args, animal=animal, counts=counts,
+    shown, page, pages = page_slice(filtered, request.args.get("page", "1"))
+    return render_template("vaccination.html", rows=shown, total=len(filtered), page=page, pages=pages,
+                           page_args={k: v for k, v in args.items() if v},
+                           page_links=pager_numbers(page, pages), args=args, animal=animal, counts=counts,
                            vaccine_options=vaccine_options, filters_active=filters_active,
                            reminder_days=get_settings()["reminder_days"])
 

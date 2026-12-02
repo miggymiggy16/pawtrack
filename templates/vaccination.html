@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import badge, csrf, icon, initial %}
 {% block title %}Vaccinations{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vaccination.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static_v('css/vaccination.css') }}">{% endblock %}
 {% block content %}
 {# keep the other filters when a status chip is clicked #}
 {% set keep = {} %}{% for k, v in args.items() if v and k != 'status' %}{% set _ = keep.update({k: v}) %}{% endfor %}
@@ -43,7 +43,7 @@
     </nav>
 
     <section class="mv-list-card">
-      <div class="mv-list-head"><span class="mv-lh-ico">{{ icon('paw') }}</span><h2>Vaccination Records</h2><span class="mv-lh-count">{{ rows|length }}</span></div>
+      <div class="mv-list-head"><span class="mv-lh-ico">{{ icon('paw') }}</span><h2>Vaccination Records</h2><span class="mv-lh-count">{{ total }}</span></div>
       {% if rows %}
       <div class="mv-mobile-list">
       {% for r in rows %}
@@ -63,6 +63,16 @@
       </div>
       {% endfor %}
       </div>
+      {% if pages > 1 %}
+      <nav class="act-pager" aria-label="Pages">
+        {% if page > 1 %}<a class="btn sm ghost" href="{{ url_for('vaccinations', **dict(page_args, page=page-1)) }}">Previous</a>{% endif %}
+        {% for n in page_links %}
+          {% if n %}<a class="act-page{{ ' on' if n == page }}" href="{{ url_for('vaccinations', **dict(page_args, page=n)) }}">{{ n }}</a>
+          {% else %}<span class="act-gap">…</span>{% endif %}
+        {% endfor %}
+        {% if page < pages %}<a class="btn sm ghost" href="{{ url_for('vaccinations', **dict(page_args, page=page+1)) }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
       {% endif %}
     </section>
   </div>
@@ -87,7 +97,8 @@
   {% if args.animal_id %}<input type="hidden" name="animal_id" value="{{ args.animal_id }}">{% endif %}
   {% if args.status %}<input type="hidden" name="status" value="{{ args.status }}">{% endif %}
   <div class="vm-search-row">
-    <div class="vm-search">{{ icon('search') }}<input type="search" name="q" value="{{ args.q }}" placeholder="Search animal or vaccine..." aria-label="Search by animal ID, animal name or vaccine name" autocomplete="off"></div>
+    <div class="vm-field-search"><label for="vmq">Search</label>
+      <div class="vm-search">{{ icon('search') }}<input id="vmq" type="search" name="q" value="{{ args.q }}" placeholder="Search animal or vaccine..." autocomplete="off"></div></div>
     <button class="vm-filter-btn" type="button" id="vmFilterBtn" aria-expanded="{{ 'true' if adv else 'false' }}" aria-controls="vmFilters" aria-label="Due date filters" title="Due date filters">{{ icon('calendar') }}</button>
   </div>
   <div class="vm-filters {{ 'open' if adv }}" id="vmFilters">
@@ -104,7 +115,7 @@
 
 <section class="card vm-list" id="records" aria-label="Vaccination records">
   <div class="vm-list-head"><h2>{% if animal %}Records for {{ animal.animal_name }}{% else %}Vaccination Records{% endif %}</h2>
-    <span class="vm-count">{{ rows|length }}{% if rows|length != counts.total %} of {{ counts.total }}{% endif %}</span></div>
+    <span class="vm-count">{{ total }}{% if total != counts.total %} of {{ counts.total }}{% endif %}</span></div>
 
   {% if rows %}
   <div class="vm-table table-wrap"><table>
@@ -123,6 +134,16 @@
       </tr>
     {% endfor %}
     </tbody></table></div>
+  {% if pages > 1 %}
+  <nav class="act-pager" aria-label="Pages">
+    {% if page > 1 %}<a class="btn sm ghost" href="{{ url_for('vaccinations', **dict(page_args, page=page-1)) }}">Previous</a>{% endif %}
+    {% for n in page_links %}
+      {% if n %}<a class="act-page{{ ' on' if n == page }}" href="{{ url_for('vaccinations', **dict(page_args, page=n)) }}">{{ n }}</a>
+      {% else %}<span class="act-gap">…</span>{% endif %}
+    {% endfor %}
+    {% if page < pages %}<a class="btn sm ghost" href="{{ url_for('vaccinations', **dict(page_args, page=page+1)) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
   {% else %}<p class="empty">No vaccination records match. <a href="{{ url_for('vaccinations') }}">Clear filters</a></p>{% endif %}
 </section>
 </div>

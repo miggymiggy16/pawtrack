@@ -9,11 +9,43 @@ import re
 import socket
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from pathlib import Path
 
-from flask import url_for
+from flask import current_app, url_for
 
 from .config import (ANIMAL_PHOTO_DIR, EMAIL_RE, IMAGE_EXTS, IMG_DIR,
                      MAX_IMAGE_BYTES, UPLOAD_DIR)
+
+
+# ---------------------------------------------------------------------------
+# Paged lists (Stock and Vaccination records)
+# ---------------------------------------------------------------------------
+PAGE_SIZE = 5           # rows per page; raise it when the lists get long
+
+
+def pager_numbers(page, pages):
+    """Page numbers to show, with None for gaps (1 2 … 9)."""
+    if pages <= 1:
+        return [1]
+    wanted = {1, pages, page - 1, page, page + 1}
+    wanted = {n for n in wanted if 1 <= n <= pages}
+    links, prev = [], 0
+    for n in sorted(wanted):
+        if n - prev > 1:
+            links.append(None)
+        links.append(n)
+        prev = n
+    return links
+
+
+def page_slice(rows, wanted_page):
+    """(shown_rows, page, pages) for a list of rows. Page is clamped into range."""
+    pages = max(1, -(-len(rows) // PAGE_SIZE))
+    try:
+        page = min(max(1, int(wanted_page)), pages)
+    except (TypeError, ValueError):
+        page = 1
+    return rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], page, pages
 
 
 # ---------------------------------------------------------------------------
@@ -28,6 +60,14 @@ def parse_date(value):
         return datetime.strptime(str(value), "%Y-%m-%d").date()
     except (ValueError, TypeError):
         return None
+
+
+def year_has_4_digits(value):
+    """True when a date has a 4-digit year (e.g. 2026, not 26 or 12026)."""
+    if not value:
+        return True
+    year = str(value).strip().split("-")[0]
+    return year.isdigit() and len(year) == 4
 
 
 def year_has_at_most_4_digits(value):
@@ -142,6 +182,16 @@ def animal_photo_safe(animal):
     return bool(name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (ANIMAL_PHOTO_DIR / name).is_file())
 
 
+def static_v(filename):
+    """URL for a shared static file, stamped with its modification time so an
+    edited stylesheet or script shows up without a hard refresh."""
+    try:
+        stamp = int((Path(current_app.static_folder) / filename).stat().st_mtime)
+    except (OSError, TypeError):
+        stamp = 0
+    return url_for("static", filename=filename, v=stamp)
+
+
 def logo_url():
     """The clinic's real logo if static/img/logo.(png|jpg|jpeg|webp|svg) exists, else None."""
     for ext in ("png", "jpg", "jpeg", "webp", "svg"):
@@ -236,4 +286,5 @@ def register_template_helpers(app):
         item_image_url=item_image_url,
         animal_photo_url=animal_photo_url,
         logo_url=logo_url,
+        static_v=static_v,
     )
