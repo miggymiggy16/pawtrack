@@ -617,12 +617,20 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{
 .profile-menu summary::-webkit-details-marker{display:none}
 .topbar .profile-menu summary{color:inherit}
 .topbar .profile-menu summary:hover{background:rgba(163,160,149,.12);color:var(--white)}
-.pm-pop{position:absolute;right:0;top:calc(100% + 10px);min-width:230px;z-index:40;background:var(--deep);border:1px solid var(--line);border-radius:var(--radius);padding:8px}
-.pm-head{display:flex;flex-direction:column;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;color:var(--white)}
-.pm-pop a,.pm-pop button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:var(--radius-sm);color:var(--white);background:none;border:0;font:inherit;font-weight:600;cursor:pointer}
-.pm-pop a:hover,.pm-pop button:hover{background:rgba(163,160,149,.12);color:var(--white)}
-:root[data-theme="light"] .pm-pop{background:var(--panel)}
-:root[data-theme="light"] .pm-pop a:hover,:root[data-theme="light"] .pm-pop button:hover{background:rgba(15,36,80,.08)}
+/* account card: avatar + name + role header, then icon rows */
+.pm-pop{position:absolute;right:0;top:calc(100% + 10px);min-width:252px;z-index:40;background:linear-gradient(180deg,#1C3358,#132642);
+  border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:8px;box-shadow:0 14px 34px rgba(4,12,26,.35)}
+.pm-head{display:flex;align-items:center;gap:11px;padding:8px 8px 10px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.10);color:#fff}
+.pm-av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#E9EEF8;color:#132642;font-weight:800;font-size:.95rem}
+.pm-who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.pm-who b{font-size:.92rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-who small{font-size:.76rem;font-weight:500;color:#AFC0DC}
+.pm-caret{margin-left:auto;display:inline-grid;flex:none;color:#AFC0DC}
+.pm-caret .ico{width:18px;height:18px}
+.pm-pop a,.pm-pop button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;color:#fff;background:none;border:0;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.pm-pop a .ico,.pm-pop button .ico{width:20px;height:20px;color:#DCE6F6}
+.pm-pop a:hover,.pm-pop button:hover{background:rgba(255,255,255,.10);color:#fff}
+.pm-pop a:focus-visible,.pm-pop button:focus-visible{outline:2px solid #E3B562;outline-offset:1px}
 .who-name{color:var(--muted);font-size:1rem;font-weight:600;white-space:nowrap}
 
 /* ---------- topbar notification panel (opens on click, does not navigate) ---------- */
@@ -2497,13 +2505,21 @@ body{
    Placed last so it wins over the solid control pass above, which
    otherwise flattens .pm-pop to a plain bordered box in both themes.
    ====================================================================== */
-:root[data-theme] .sidebar .pm-pop{
-  background:rgba(18,22,30,.58);
-  border:1px solid rgba(255,255,255,.18);
+:root[data-theme] .sidebar .pm-pop,
+:root[data-theme="light"] .sidebar .pm-pop{
+  background:linear-gradient(180deg,#1C3358,#132642);
+  border:1px solid rgba(255,255,255,.12);
+  color:#fff;
   backdrop-filter:blur(18px) saturate(150%);
   -webkit-backdrop-filter:blur(18px) saturate(150%);
   box-shadow:0 30px 60px -28px rgba(0,0,0,.8),0 2px 10px rgba(0,0,0,.3)}
-:root[data-theme="light"] .sidebar .pm-pop{
-  background:rgba(255,255,255,.66);
-  border-color:rgba(16,32,60,.16);
-  box-shadow:0 26px 52px -26px rgba(15,27,61,.45),0 2px 8px rgba(15,27,61,.10)}
+:root[data-theme] .sidebar .pm-pop .pm-head{border-bottom-color:rgba(255,255,255,.12)}
+:root[data-theme] .sidebar .pm-pop .pm-who b{color:#fff}
+:root[data-theme] .sidebar .pm-pop .pm-who small{color:#AFC0DC}
+:root[data-theme] .sidebar .pm-pop .pm-av{background:#E9EEF8;color:#132642}
+:root[data-theme] .sidebar .pm-pop .pm-caret,
+:root[data-theme] .sidebar .pm-pop .ico{color:#DCE6F6}
+:root[data-theme] .sidebar .pm-pop a,
+:root[data-theme] .sidebar .pm-pop button{color:#fff;background:none}
+:root[data-theme] .sidebar .pm-pop a:hover,
+:root[data-theme] .sidebar .pm-pop button:hover{background:rgba(255,255,255,.10);color:#fff}

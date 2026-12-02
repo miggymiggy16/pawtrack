@@ -62,8 +62,9 @@
       </summary>
       <div class="pm-pop">
         <div class="pm-head">
-          <div>{{ user.full_name or user.username }}</div>
-          <small>{{ role_label }}</small>
+          <span class="pm-av">{{ (user.username or '?')[0]|upper }}</span>
+          <span class="pm-who"><b>{{ user.full_name or user.username }}</b><small>{{ role_label }}</small></span>
+          <span class="pm-caret">{{ icon('chevron') }}</span>
         </div>
         {% if can('users.manage') %}<a href="{{ url_for('users') }}">{{ icon('users') }}<span>Users</span></a>{% endif %}
         <a href="{{ url_for('settings') }}">{{ icon('settings' if can('settings.manage') else 'user') }}<span>{{ 'Settings' if can('settings.manage') else 'Profile' }}</span></a>
