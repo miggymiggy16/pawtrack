@@ -14,8 +14,8 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:var(--font);color:var(--white);line-height:1.55;font-size:15px;
-  background:var(--navy);
-  background-attachment:fixed;min-height:100vh}
+  background:#FFFFFF;
+  min-height:100vh}
 @media(max-width:480px){body{font-size:15.5px}}
 a{color:var(--light);text-decoration:none}
 a:hover{color:var(--white)}

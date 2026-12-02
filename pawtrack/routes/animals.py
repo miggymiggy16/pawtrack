@@ -62,11 +62,20 @@ def validate_animal(form, existing=None):
         f["owner_name"] = f["owner_mobile"] = f["owner_email"] = ""
     if not f["registration_date"]:
         f["registration_date"] = date.today().isoformat()
+<<<<<<< HEAD
     elif not year_has_4_digits(f["registration_date"]):
         errors.append("Registration date year must have exactly 4 digits.")
     elif not parse_date(f["registration_date"]):
+=======
+
+    if not year_has_at_most_4_digits(f["registration_date"]):
+        errors.append("Registration date year must have at most 4 digits.")
+
+    if not parse_date(f["registration_date"]):
+>>>>>>> f9bf2ba49878fd5a018c6d857a6efc065f4c313a
         errors.append("Registration date is not a valid date.")
-    elif parse_date(f["registration_date"]) > date.today():
+
+    if parse_date(f["registration_date"]) > date.today():
         errors.append("Registration date cannot be in the future.")
     return f, errors
 
