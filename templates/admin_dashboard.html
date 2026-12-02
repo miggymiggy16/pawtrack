@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import icon, logo, theme_toggle %}
 {% block title %}Overview{% endblock %}
+{% block topbar_title %}Overview{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">{% endblock %}
 {% block body_class %}mobile-dash{% endblock %}
 {% block content %}
@@ -19,6 +20,7 @@
     </div>
 
     <div class="ov-panel" data-overview-panel="clinic">
+    <div class="ov-head"><h2>Clinic Overview</h2><a class="btn sm ghost" href="{{ url_for('analytics') }}">View details →</a></div>
     <section class="m-kpis" aria-label="Summary">
       <a class="m-kpi" href="{{ url_for('animals_list') }}">
         <span class="m-kico c-blue">{{ icon('paw') }}</span>
@@ -144,6 +146,7 @@
 </div>
 
 <div class="ov-panel" data-overview-panel="clinic">
+  <div class="ov-head"><h2>Clinic Overview</h2><a class="btn sm ghost" href="{{ url_for('analytics') }}">View details →</a></div>
 <section class="kpis k4" aria-label="Summary">
   <a class="kpi" href="{{ url_for('animals_list') }}"><span class="kico">{{ icon('paw') }}</span><span class="kl">Animals</span>
     <div class="kpi-n">{{ cards.animals }}</div>
