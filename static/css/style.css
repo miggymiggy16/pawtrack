@@ -16,6 +16,7 @@ html{scroll-behavior:smooth}
 body{margin:0;font-family:var(--font);color:var(--white);line-height:1.55;font-size:15px;
   background:var(--navy);
   background-attachment:fixed;min-height:100vh}
+@media(max-width:480px){body{font-size:15.5px}}
 a{color:var(--light);text-decoration:none}
 a:hover{color:var(--white)}
 code{color:var(--light);background:rgba(163,160,149,.14);padding:1px 5px;border-radius:4px;font-size:.92em}
@@ -81,7 +82,9 @@ a.stat:hover{border-color:var(--light);color:var(--white)}
 /* ---------- buttons ---------- */
 .btn{--bs-btn-hover-color:#fff;--bs-btn-hover-bg:var(--royal);--bs-btn-active-color:#fff;--bs-btn-active-bg:var(--royal);--bs-btn-active-border-color:transparent;
   display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;
-  font:600 .92rem var(--font);color:#fff;background:var(--royal);transition:filter .15s,transform .1s}
+  font:600 .92rem var(--font);color:#fff;background:var(--royal);transition:filter .15s,transform .1s;
+  min-height:44px;min-width:44px}
+@media(max-width:480px){.btn{min-height:48px;min-width:48px}}
 .btn:hover{filter:brightness(1.12);color:#fff} .btn:active{transform:translateY(1px)}
 .btn.ghost{background:transparent;border-color:var(--light);color:var(--light)}
 .btn.ghost:hover{background:rgba(163,160,149,.12);color:#fff}
@@ -128,7 +131,7 @@ td .btn{margin:2px 2px 2px 0}
 .b-due-today,.b-low-stock,.b-expiring-soon,.b-adjustment{color:#FFD2A1;border-color:var(--warn);background:rgba(245,160,74,.14)}
 .b-upcoming,.b-owned,.b-info,.b-test-email{color:var(--muted);border-color:var(--info);background:rgba(227,181,98,.14)}
 .b-active,.b-vaccinated,.b-completed,.b-in-stock,.b-valid,.b-sent,.b-stock-in{color:#A6F0CB;border-color:var(--ok);background:rgba(76,195,138,.14)}
-.b-inactive,.b-no-record,.b-stray{color:var(--muted);border-color:var(--muted);background:rgba(163,160,149,.1)}
+.b-inactive,.b-no-record,.b-stray{color:var(--muted);border-color:var(--muted);background:rgba(163,160,149,.18)}
 .flashes{display:grid;gap:10px;margin-bottom:20px}
 .flash{padding:12px 16px;border-radius:var(--radius-sm);border:1px solid;font-weight:600;display:flex;justify-content:space-between;gap:12px}
 .flash.success{background:rgba(76,195,138,.16);border-color:var(--ok);color:#C7F7E0}
