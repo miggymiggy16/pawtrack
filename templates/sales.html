@@ -6,9 +6,9 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/_sales_style.css') }}">{% endblock %}
 
 {% block content %}
-<div class="sl-head">
+<div class="sl-head module-head">
   <div>
-    <h1>Sales (POS)</h1>
+    <h1 class="module-title">{{ icon('receipt') }}<span>Sales (POS)</span></h1>
     <p>Process sales, track transactions, and view sales summary.{% if show_profit %} Void a sale from its receipt page.{% else %} View only.{% endif %}</p>
   </div>
   <div class="sl-head-actions"><a class="btn ghost" href="{{ url_for('sales_export', **args) }}">{{ icon('download') }}Export CSV</a></div>

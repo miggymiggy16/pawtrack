@@ -7,8 +7,8 @@
 {% endblock %}
 
 {% block content %}
-<div class="sdb-head">
-  <div><h1>Overview</h1><p>{{ today|fmt_date }}</p></div>
+<div class="sdb-head module-head">
+  <div><h1 class="module-title">{{ icon('home') }}<span>Overview</span></h1><p>{{ today|fmt_date }}</p></div>
   <div class="sdb-actions">
     <form class="sdb-findhead" method="get" action="{{ url_for('animals_list') }}" role="search">
       {{ icon('search') }}

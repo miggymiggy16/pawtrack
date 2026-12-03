@@ -2,7 +2,7 @@
 {% from '_macros.html' import icon %}
 {% block title %}Analytics{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Business analytics</h1><p>All charts are calculated live from your PawTrack records.</p></div></div>
+<div class="page-head module-head"><div><h1 class="module-title">{{ icon('chart') }}<span>Business analytics</span></h1><p>All charts are calculated live from your PawTrack records.</p></div></div>
 <div class="grid g4">
   <div class="stat"><div class="n">{{ d.total }}</div><div class="l">Total animals</div></div>
   <div class="stat good"><div class="n">{{ d.coverage }}%</div><div class="l">Vaccination coverage ({{ d.stats.vaccinated }} of {{ d.total }})</div></div>

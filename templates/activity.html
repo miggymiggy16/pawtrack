@@ -2,7 +2,7 @@
 {% from '_macros.html' import icon %}
 {% block title %}Activity Logs{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Activity logs</h1><p>Animal registrations, vaccination entries, stock transactions and emails, newest first. Older records saved before user tracking show "Not recorded".</p></div></div>
+<div class="page-head module-head"><div><h1 class="module-title">{{ icon('checks') }}<span>Activity logs</span></h1><p>Animal registrations, vaccination entries, stock transactions and emails, newest first. Older records saved before user tracking show "Not recorded".</p></div></div>
 <form class="card filters act-search" method="get" role="search"><div class="field"><label for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="User, activity, animal, vaccine or reference"></div>
   <div class="actions"><button class="btn" type="submit">Apply</button><a class="btn ghost" href="{{ url_for('activity_log') }}">Clear</a></div></form>
 <div class="card">{% if rows %}<p class="dnote" style="margin-top:0">Showing {{ first }}–{{ last }} of {{ total }} entries.</p>

@@ -30,8 +30,8 @@
                 'Total animals': 'Registered', 'Owned': 'With owner', 'Stray': 'No owner', 'Species': 'Distinct'} %}
 
 {% set gtab = {'Vaccination Reports': 'Vaccination', 'Animal Reports': 'Animals', 'Inventory Reports': 'Inventory'} %}
-<div class="rpt-head">
-  <div><h1>Reports</h1><p>Generate, review, and export clinic reports.</p></div>
+<div class="rpt-head module-head">
+  <div><h1 class="module-title">{{ icon('file') }}<span>Reports</span></h1><p>Generate, review, and export clinic reports.</p></div>
   <div class="rpt-acts no-print">
     <a class="rpt-act" href="{{ url_for('report_export', format='csv', **dict(args, type=kind)) }}">{{ icon('file') }}Export CSV</a>
     <a class="rpt-act" href="{{ url_for('report_export', format='pdf', **dict(args, type=kind)) }}">{{ icon('file') }}Export PDF</a>

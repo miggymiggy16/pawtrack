@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/_sales_style.css') }}">{% endblock %}
 
 {% block content %}
-<div class="sl-head">
+<div class="sl-head module-head">
   <div>
-    <h1>My Sales</h1>
+    <h1 class="module-title">{{ icon('receipt') }}<span>My Sales</span></h1>
     <p>Your own sales only. Reprint any receipt from here.</p>
   </div>
   <div class="sl-head-actions"><a class="btn" href="{{ url_for('pos_screen') }}">{{ icon('cart') }}Back to POS</a></div>

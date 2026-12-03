@@ -80,8 +80,8 @@
 <!-- ============ /MOBILE-ONLY VACCINATION VIEW ============ -->
 
 <div class="desk-only">
-<div class="page-head vm-head">
-  <div><h1>Vaccination Monitoring</h1><p>Monitor vaccination records and schedules.</p></div>
+<div class="page-head vm-head module-head">
+  <div><h1 class="module-title">{{ icon('shield') }}<span>Vaccination Monitoring</span></h1><p>Monitor vaccination records and schedules.</p></div>
   <a class="btn" href="{{ url_for('vaccination_new', animal_id=args.animal_id or None) }}" data-modal-form data-modal-title="Add vaccination">{{ icon('plus') }}Add vaccination</a>
 </div>
 

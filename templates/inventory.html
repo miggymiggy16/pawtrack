@@ -8,13 +8,13 @@
 {% endblock %}
 
 {% block content %}
-<div class="iv-head">
+<div class="iv-head module-head">
   <div>
     {% if readonly %}
-    <h1>Stock</h1>
+    <h1 class="module-title">{{ icon('box') }}<span>Stock</span></h1>
     <p>View available vaccines, medicines and supplies &middot; {{ counts.total }} items</p>
     {% else %}
-    <h1>Inventory</h1>
+    <h1 class="module-title">{{ icon('box') }}<span>Inventory</span></h1>
     <p>Manage your clinic's medicine and supplies &middot; {{ counts.total }} items &middot; {{ counts.value|money }} stock value</p>
     {% endif %}
   </div>
