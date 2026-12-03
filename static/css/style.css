@@ -51,11 +51,11 @@ p{margin:.3rem 0 .8rem}
 .page-head p{margin:0;color:var(--muted)}
 .module-head{position:relative;top:-18px}
 .module-head.overview-head{top:-26px}
-.module-head .module-title{display:flex;align-items:center;gap:10px}
-.module-head .module-title .ico{width:30px;height:30px;flex:none}
+.module-head .module-title{display:flex;align-items:center;gap:10px;font-size:1.8rem}
+.module-head .module-title .ico{width:32px;height:32px;flex:none}
 @media(min-width:901px){
-  .module-head .module-title{font-size:1.85rem}
-  .module-head .module-title .ico{width:32px;height:32px}
+  .module-head .module-title{font-size:2rem}
+  .module-head .module-title .ico{width:36px;height:36px}
 }
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
@@ -2496,6 +2496,7 @@ body::before{
 @media(max-width:700px){
   .page-head{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
   .page-head h1{font-size:1.55rem}
+  .module-head .module-title{font-size:1.65rem}
   .page-head .actions{width:100%;flex-direction:column;align-items:stretch;gap:8px}
   .page-head .actions .btn,.page-head .actions form,.page-head .actions select{width:100%;justify-content:center}
   .btn{min-height:44px}
