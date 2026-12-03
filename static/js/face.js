@@ -193,7 +193,7 @@
         return;
       }
       busy = true;
-      setGuide("ready", "Scanning — hold still");
+      setGuide("searching", "Scanning for a face");
       try {
         var blob = await capture(video);
         var data = await postFace("/login/face" + window.location.search, [blob]);
@@ -212,7 +212,12 @@
           setStatus(status, error.message, "error");
           return;
         }
-        if (error.status === 400 || error.status === 401) {
+        if (error.status === 401) {
+          setGuide("ready", "Face detected — identity does not match");
+          setStatus(status, error.message || "Face not recognized. Please try again.", "error");
+          return;
+        }
+        if (error.status === 400) {
           setGuide("searching", "Center your face in the circle");
           setStatus(status, "Scanning... keep looking at the camera.", "");
           return;
