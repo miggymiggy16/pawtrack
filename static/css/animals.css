@@ -200,13 +200,6 @@
   color:var(--muted);
   margin:0;
 }
-.an-pager {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  padding-top:4px;
-}
 /* right: tabs + detail card */
 .an-detail {
   min-width:0;

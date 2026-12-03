@@ -86,7 +86,7 @@
 <!-- ============ /MOBILE-ONLY ANIMALS VIEW ============ -->
 
 <div class="desk-only">
-<div class="page-head an-head"><div><h1>Animals</h1><p>Showing {{ rows|length }} of {{ matched }} matching animals ({{ total }} registered).</p></div>
+<div class="page-head an-head module-head"><div><h1 class="module-title">{{ icon('paw') }}<span>Animals</span></h1><p>Showing {{ rows|length }} of {{ matched }} matching animals ({{ total }} registered).</p></div>
   <a class="btn an-new" href="{{ url_for('animal_new') }}" data-modal-form data-modal-title="Register animal">{{ icon('plus') }}Register Animal</a></div>
 
 <div class="an-layout">
@@ -120,9 +120,12 @@
         <span class="an-row-own {{ 'stray' if a.ownership_status != 'Owned' }}">{{ a.ownership_status }}</span>
         <span class="an-arrow">{{ icon('chevron') }}</span>
       </li>{% endfor %}</ul>
-    {% if pages > 1 %}<nav class="an-pager" aria-label="Pages">
+    {% if pages > 1 %}<nav class="act-pager" aria-label="Pages">
       {% if page > 1 %}<a class="btn sm ghost" href="{{ link(page=page-1) }}">Previous</a>{% endif %}
-      <span class="muted small">Page {{ page }} of {{ pages }}</span>
+      {% for n in page_links %}
+        {% if n %}<a class="act-page{{ ' on' if n == page }}" href="{{ link(page=n) }}">{{ n }}</a>
+        {% else %}<span class="act-gap">…</span>{% endif %}
+      {% endfor %}
       {% if page < pages %}<a class="btn sm ghost" href="{{ link(page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}
     {% else %}<p class="an-empty">{{ 'No animals match your filters.' if total else 'No animals registered yet.' }}</p>{% endif %}
   </aside>

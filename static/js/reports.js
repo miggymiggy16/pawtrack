@@ -28,7 +28,8 @@
     opts = opts || {};
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
-    if (opts.active) b.classList.add('active');
+    b.className = opts.nav ? 'btn sm ghost' : 'act-page';
+    if (opts.active) b.classList.add('active', 'on');
     if (opts.disabled) b.disabled = true;
     if (opts.aria) b.setAttribute('aria-label', opts.aria);
     b.addEventListener('click', on);
@@ -57,7 +58,7 @@
       : 'No matching records';
     pager.textContent = '';
     if (pages > 1) {
-      pager.append(pbtn('\u2039', function () { page--; render(); }, { disabled: page === 1, aria: 'Previous page' }));
+      pager.append(pbtn('Previous', function () { page--; render(); }, { nav: true, disabled: page === 1, aria: 'Previous page' }));
       for (var p = 1; p <= pages; p++) {
         if (pages > 7 && p !== 1 && p !== pages && Math.abs(p - page) > 1) {
           if (p === 2 || p === pages - 1) { var d = document.createElement('span'); d.textContent = '\u2026'; d.className = 'muted'; pager.append(d); }
@@ -67,7 +68,7 @@
           pager.append(pbtn(n, function () { page = n; render(); }, { active: n === page, aria: 'Page ' + n }));
         })(p);
       }
-      pager.append(pbtn('\u203A', function () { page++; render(); }, { disabled: page === pages, aria: 'Next page' }));
+      pager.append(pbtn('Next', function () { page++; render(); }, { nav: true, disabled: page === pages, aria: 'Next page' }));
     }
     if (rows.length > 10) {
       var sel = document.createElement('select');

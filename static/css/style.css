@@ -1764,15 +1764,15 @@ html.fm-open{overflow:hidden}
 }
 :root[data-theme="light"]{
   /* neutral frosted glass over the light background */
-  --shell-bg:rgba(250,249,246,.32);
-  --shell-line:rgba(255,255,255,.95);
+  --shell-bg:rgba(247,245,240,.50);
+  --shell-line:rgba(255,255,255,.78);
   --shell-shadow:0 30px 64px -34px rgba(16,32,60,.28);
-  --shell-blur:13px;
-  --topbar-blur:13px;
+  --shell-blur:16px;
+  --topbar-blur:16px;
   --rail-bg:linear-gradient(180deg,rgba(20,55,99,.82) 0%,rgba(10,33,64,.82) 100%);
-  --topbar-bg:rgba(255,255,255,.46);
-  --panel:rgba(252,251,248,.52);
-  --panel-line:rgba(255,255,255,.85);
+  --topbar-bg:rgba(247,245,240,.70);
+  --panel:rgba(248,246,241,.74);
+  --panel-line:rgba(255,255,255,.70);
 }
 :root[data-theme="dark"]{
   --shell-bg:rgba(24,38,58,.18);
@@ -1800,7 +1800,7 @@ body::before{
   background-position:center;
   background-repeat:no-repeat;
 }
-:root[data-theme="light"] body::before{filter:brightness(1.05) saturate(.92)}
+:root[data-theme="light"] body::before{filter:brightness(.91) saturate(.80)}
 :root[data-theme="dark"] body{background-color:#15243C}
 :root[data-theme="dark"] body::before{
   background-image:linear-gradient(120deg,rgba(45,70,105,.24),rgba(54,81,118,.20) 52%,rgba(43,65,99,.24)),url("../img/theme-dark-bg.jpg?v=4");
@@ -2636,3 +2636,58 @@ body::before{
   box-shadow:inset 3px 0 rgba(164,196,239,.95);
 }
 :root[data-theme] .sidebar .nav a.active:hover{background:rgba(255,255,255,.18);color:#fff}
+
+/* Shared pagination controls across list, animal, and report pages. */
+:root[data-theme] body .app :is(.act-pager,.rpt-pager){
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:6px;
+}
+:root[data-theme] body .app .act-page,
+:root[data-theme] body .app .rpt-pager button.act-page{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:32px;
+  height:32px;
+  padding:0 8px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:transparent;
+  color:var(--white);
+  font:600 .8rem var(--font);
+  line-height:1;
+  text-decoration:none;
+  box-shadow:none;
+}
+:root[data-theme] body .app .act-page:hover:not(.on),
+:root[data-theme] body .app .rpt-pager button.act-page:hover:not(.on){
+  background:var(--surface-2);
+}
+:root[data-theme] body .app .act-page.on,
+:root[data-theme] body .app .rpt-pager button.act-page.on{
+  background:#4C7BEA;
+  border-color:#4C7BEA;
+  color:#fff;
+  box-shadow:none;
+}
+:root[data-theme] body .app .rpt-foot{justify-content:flex-start}
+:root[data-theme] body .app .rpt-pager{
+  flex-basis:100%;
+  justify-content:flex-start;
+}
+:root[data-theme] body .app .rpt-pager button:disabled{
+  opacity:.45;
+  cursor:default;
+}
+:root[data-theme] body .app .rpt-pager select{
+  height:32px;
+  padding:0 8px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:transparent;
+  color:var(--white);
+  font:600 .8rem var(--font);
+}

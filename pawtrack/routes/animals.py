@@ -10,7 +10,7 @@ from flask import abort, flash, redirect, render_template, request, session, url
 from ..config import OWNERSHIP_CHOICES, SEX_CHOICES, SPECIES_CHOICES, UP_TO_DATE
 from ..extensions import app
 from ..helpers import (animal_photo_url, delete_animal_photo, now_str,
-                       parse_date, read_product_image, store_animal_photo,
+                       pager_numbers, parse_date, read_product_image, store_animal_photo,
                        valid_email, year_has_at_most_4_digits)
 from ..security import (admin_required, current_user, permission_required,
                         safe_next)
@@ -132,7 +132,8 @@ def animals_list():
         q = {k: v for k, v in {**args, **over}.items() if v not in ("", None)}
         return url_for("animals_list", **q)
     return render_template("animals.html", link=link, rows=shown, args=args, species=species, total=len(all_animals),
-                           matched=len(rows), tab_counts=tab_counts, page=page, pages=pages, selected=selected)
+                           matched=len(rows), tab_counts=tab_counts, page=page, pages=pages,
+                           page_links=pager_numbers(page, pages), selected=selected)
 
 
 @app.route("/animals/new", methods=["GET", "POST"])
