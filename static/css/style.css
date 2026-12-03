@@ -30,7 +30,7 @@ p{margin:.3rem 0 .8rem}
 .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 .sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--rail);
   border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;z-index:30}
-.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 18px;color:var(--white)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 10px;color:var(--white)}
 .brand svg{width:40px;height:40px;flex:none}
 .brand b{font-size:1.35rem;letter-spacing:-.02em;display:block;line-height:1}
 .brand small{color:var(--muted);font-size:.68rem;line-height:1.25;display:block;margin-top:3px}
@@ -41,7 +41,7 @@ p{margin:.3rem 0 .8rem}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .nav .spacer{flex:1}
 .main{min-width:0;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 30px;border-bottom:1px solid var(--line);
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 30px;
   background:var(--surface);position:sticky;top:0;z-index:20}
 .topbar .who{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--royal);display:grid;place-items:center;font-weight:700;color:#fff;border:2px solid var(--light)}
@@ -49,6 +49,14 @@ p{margin:.3rem 0 .8rem}
 .content{padding:28px 30px 60px;max-width:1500px;width:100%}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .page-head p{margin:0;color:var(--muted)}
+.module-head{position:relative;top:-18px}
+.module-head.overview-head{top:-26px}
+.module-head .module-title{display:flex;align-items:center;gap:10px}
+.module-head .module-title .ico{width:30px;height:30px;flex:none}
+@media(min-width:901px){
+  .module-head .module-title{font-size:1.85rem}
+  .module-head .module-title .ico{width:32px;height:32px}
+}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* ---------- cards ---------- */
@@ -416,7 +424,6 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
 .vm-table th:nth-child(4),.vm-table td:nth-child(4){width:15%}
 .vm-table th:nth-child(5),.vm-table td:nth-child(5){width:13%;text-align:right;padding-right:12px}
 .vm-table th:nth-child(6),.vm-table td:nth-child(6){width:9%;text-align:left;padding-left:12px;padding-right:16px}
-.vm-animal{display:flex;align-items:center}
 .vm-animal a{display:flex;align-items:center;gap:12px;color:var(--white);text-decoration:none} .vm-animal a:hover{color:var(--light)}
 .vm-av{width:36px;height:36px;border-radius:50%;background:var(--royal);border:1px solid var(--light);display:grid;place-items:center;font-weight:700;flex:none}
 .vm-actions{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end}
@@ -526,13 +533,19 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
 :root[data-theme="light"]{
   color-scheme:light;
   /* soft off-white palette — no pure white across large areas */
-  --midnight:#F7F8FB; --navy:#0D1A2E; --deep:#F1F3F8; --panel:#FBFBFD;
-  --surface:#F4F6FA; --surface-2:#ECEFF5; --rail:#F7F8FB;
+  --midnight:#F8F7F4; --navy:#0D1A2E; --deep:#F1F0EC; --panel:#FCFBF8;
+  --surface:#F5F4F0; --surface-2:#ECEBE6; --rail:#F8F7F4;
   --white:#12203A; --muted:#5B6577; --line:rgba(16,32,60,.16); --light:#16305C; --soft:#16305C;
   --ok:#177A4E; --warn:#9A5406; --bad:#C0392B; --info:#16305C; --bad-bg:#C0392B;
   --bs-body-color:#12203A; --bs-body-color-rgb:18,32,58; --bs-heading-color:inherit;
   --bs-emphasis-color:#12203A; --bs-secondary-color:#5B6577; --bs-border-color:rgba(16,32,60,.18);
   --shadow:0 6px 16px -12px rgba(16,32,60,.18)}
+:root[data-theme="dark"]{
+  --midnight:#0B1422; --navy:#101B2D; --deep:#19273A; --panel:#202E42;
+  --surface:#151F30; --surface-2:#202D42;
+  --line:rgba(198,216,239,.16);
+  --bs-border-color:rgba(198,216,239,.16);
+}
 /* smooth, subtle transition only while toggling (never on first paint) */
 html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{
   transition:background-color .25s ease,color .25s ease,border-color .25s ease,fill .25s ease,stroke .25s ease !important}
@@ -549,12 +562,12 @@ html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{
 .theme-btn.floating{position:fixed;top:16px;right:16px;z-index:40}
 .topbar .who{gap:12px}
 
-:root[data-theme="light"] body{background:#EEF1F7;background-attachment:fixed}
+:root[data-theme="light"] body{background:#F2F1ED;background-attachment:fixed}
 :root[data-theme="light"] a:hover{color:var(--royal)}
 :root[data-theme="light"] .band{background:var(--panel);color:var(--white)}
 :root[data-theme="light"] .topbar{background:var(--panel)}
 :root[data-theme="light"] .card,:root[data-theme="light"] .report-group,:root[data-theme="light"] .nt-card{background:var(--panel)}
-:root[data-theme="light"] .nt-card.read{background:#E9EEF7}
+:root[data-theme="light"] .nt-card.read{background:#F0EFEA}
 :root[data-theme="light"] .stat{background:var(--panel)}
 :root[data-theme="light"] .dstat.hero,:root[data-theme="light"] .dstat.hero .n{color:#fff}
 :root[data-theme="light"] .dstat.hero .l,:root[data-theme="light"] .dstat.hero .sub{color:#ECE9E2}
@@ -1031,7 +1044,7 @@ a.kpi:hover{filter:brightness(1.1)}
    Narrow icon rail on the left, title + search + clock bar on top, rounded cards,
    pill filters with counts, product cards and a full-height order panel.
    ====================================================================== */
-:root{--surface:#111111;--surface-2:#1F1F1F;--rail:#000000;--rail-w:72px;--topbar-h:68px;--soft-shadow:none}
+:root{--surface:#111111;--surface-2:#1F1F1F;--rail:#000000;--rail-w:72px;--topbar-h:52px;--soft-shadow:none}
 :root[data-theme="light"]{--surface:#FFFFFF;--surface-2:#F2F4F8;--rail:#FFFFFF;--soft-shadow:none}
 
 /* ---------- left rail: logo + icons only, opens on hover to name every item ---------- */
@@ -1106,7 +1119,7 @@ a.kpi:hover{filter:brightness(1.1)}
 .po-held.has{background:var(--royal);border-color:var(--royal);color:#fff}
 .po-today{font-size:.82rem;font-weight:600;color:var(--muted);white-space:nowrap}
 
-.content{padding:26px 28px 48px;max-width:1600px}
+.content{padding:18px 28px 48px;max-width:1600px}
 .footer{padding:0 28px 22px}
 
 /* ---------- global softening so every page matches the shell ---------- */
@@ -1485,7 +1498,7 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
   --radius:18px; --radius-sm:11px;
 }
 :root[data-theme="light"] body{
-  background-color:#FAF9F6;
+  background-color:#F6F5F1;
 }
 :root[data-theme="light"] .app{position:relative;z-index:1}
 
@@ -1499,7 +1512,7 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
 :root[data-theme="light"] .sidebar .nav .spacer{border-top:1px solid rgba(255,255,255,.08)}
 
 /* --- top bar --- */
-:root[data-theme="light"] .topbar{background:#FFFFFF;border-bottom:1px solid #E7E5DF}
+:root[data-theme="light"] .topbar{background:#FFFFFF}
 :root[data-theme="light"] .tb-title{color:#0F2450;font-weight:700}
 :root[data-theme="dark"] .tb-title{color:#FFFFFF;font-weight:700}
 :root[data-theme="light"] .avatar{background:#0F2450;border:0;color:#fff}
@@ -1734,8 +1747,7 @@ html.fm-open{overflow:hidden}
 
 /* ======================================================================
    FLOATING APP SHELL (2026)
-   The whole system sits inside a frosted, rounded "window" that floats over
-   a soft sky photo, with the navy rail floating inside it. Desktop only:
+   The whole system sits inside a frosted, rounded "window". Desktop only:
    phones keep the flat layouts above (reset at the bottom of this block).
    ====================================================================== */
 :root{
@@ -1751,20 +1763,25 @@ html.fm-open{overflow:hidden}
   --panel:rgba(24,29,38,.18);
 }
 :root[data-theme="light"]{
-  /* frosted blue-gray glass over the pale branded background */
-  --shell-bg:rgba(196,207,225,.45);
+  /* neutral frosted glass over the light background */
+  --shell-bg:rgba(250,249,246,.32);
   --shell-line:rgba(255,255,255,.95);
   --shell-shadow:0 30px 64px -34px rgba(16,32,60,.28);
   --shell-blur:13px;
   --topbar-blur:13px;
   --rail-bg:linear-gradient(180deg,rgba(20,55,99,.82) 0%,rgba(10,33,64,.82) 100%);
-  --topbar-bg:rgba(210,220,236,.62);
-  --panel:rgba(198,210,230,.68);
+  --topbar-bg:rgba(255,255,255,.46);
+  --panel:rgba(252,251,248,.52);
   --panel-line:rgba(255,255,255,.85);
 }
+:root[data-theme="dark"]{
+  --shell-bg:rgba(24,38,58,.18);
+  --shell-line:rgba(167,190,221,.24);
+  --topbar-bg:rgba(27,42,63,.20);
+  --panel:rgba(35,49,69,.20);
+}
 
-/* Exact PawTrack branded backgrounds supplied for each theme.
-   The images already contain the pet photo, paw prints and curved shapes. */
+/* Keep the original desktop wallpaper behind the app shell. */
 body{
   display:flow-root;
   position:relative;
@@ -1775,19 +1792,18 @@ body{
 body::before{
   content:"";
   position:fixed;
-  inset:-12px;
+  inset:0;
   z-index:-1;
   pointer-events:none;
-  background-image:linear-gradient(120deg,rgba(239,245,253,.58),rgba(225,234,247,.34) 52%,rgba(241,246,252,.56)),url("../img/theme-light-bg.jpg?v=2");
+  background-image:linear-gradient(120deg,rgba(255,255,255,.10),rgba(250,249,246,.04) 52%,rgba(255,255,255,.08)),url("../img/theme-light-bg.jpg?v=3");
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
-  filter:blur(3px) saturate(.82);
-  transform:scale(1.02);
 }
-:root[data-theme="dark"] body{background-color:#16233B}
+:root[data-theme="light"] body::before{filter:brightness(1.05) saturate(.92)}
+:root[data-theme="dark"] body{background-color:#15243C}
 :root[data-theme="dark"] body::before{
-  background-image:linear-gradient(120deg,rgba(8,19,40,.52),rgba(12,27,51,.34) 52%,rgba(8,18,38,.50)),url("../img/theme-dark-bg.jpg?v=2");
+  background-image:linear-gradient(120deg,rgba(45,70,105,.24),rgba(54,81,118,.20) 52%,rgba(43,65,99,.24)),url("../img/theme-dark-bg.jpg?v=4");
 }
 
 /* the window itself */
@@ -1825,11 +1841,19 @@ body::before{
 :root[data-theme="light"] .sidebar{background:linear-gradient(180deg,#143763 0%,#0A2140 100%);border-color:rgba(255,255,255,.12)}
 
 /* top bar: frosted strip that stops at the window edge */
-.topbar{position:sticky;top:0;z-index:100;min-height:72px;padding-left:calc(var(--rail-w) + 10px + 18px + 28px);background:var(--topbar-bg);border-bottom:1px solid var(--shell-line);border-radius:var(--shell-radius) var(--shell-radius) 0 0;
+.topbar{position:sticky;top:0;z-index:100;min-height:52px;padding-left:calc(var(--rail-w) + 10px + 18px + 28px);background:var(--topbar-bg);border-radius:var(--shell-radius) var(--shell-radius) 0 0;
   backdrop-filter:blur(var(--topbar-blur)) saturate(125%);-webkit-backdrop-filter:blur(var(--topbar-blur)) saturate(125%)}
 /* content scrolls beneath the fixed topbar, never over it */
 .content{position:relative;z-index:1}
-:root[data-theme="light"] .topbar{background:var(--topbar-bg);border-bottom-color:var(--shell-line)}
+:root[data-theme="light"] .topbar{background:var(--topbar-bg)}
+:root[data-theme] .app .topbar{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+:root[data-theme="dark"] .app .topbar .tb-right{gap:16px}
 
 /* glass panels */
 :root[data-theme="light"] .card,:root[data-theme="light"] .stat,:root[data-theme="light"] .band,
@@ -1856,11 +1880,13 @@ body::before{
 @media(max-width:900px){
   :root{--shell-gap:0px}
   body,
-  :root[data-theme="light"] body{background:#F2F6FC;background-image:none}
-  :root[data-theme="dark"] body{background:#0A0A0A;background-image:none}
+  :root[data-theme="light"] body{background:#F6F5F1;background-image:none}
+  :root[data-theme="dark"] body{background:#15243C;background-image:none}
   body::before{display:none}
   .app,.pos-page .app{margin:0;height:auto;min-height:100vh;border:0;border-radius:0;
     background:var(--surface);box-shadow:none;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+  :root[data-theme="light"] .app,
+  :root[data-theme="light"] .pos-page .app{background:#F6F5F1}
   .main,.pos-page .main{margin-left:0;height:auto;overflow:visible}
   .sidebar{top:0;left:0;height:100vh;border-radius:0 18px 18px 0;border-left:0}
   .topbar{top:0;border-radius:0}
@@ -2290,7 +2316,7 @@ body::before{
   color:var(--navy);
 }
 :root[data-theme="light"] th{background:#E4E9F3;color:#16305C}
-:root[data-theme="light"] .topbar{background:var(--topbar-bg);border-bottom-color:rgba(16,32,60,.14)}
+:root[data-theme="light"] .topbar{background:var(--topbar-bg)}
 /* Final system-wide guard: every surface becomes lightly translucent frosted
    glass in Light Mode; borders stay visible and elements gently float. */
 :root[data-theme="light"] .sl-stat,
@@ -2319,8 +2345,8 @@ body::before{
 }
 
 /* ======================================================================
-   FINAL GLASS PASS — make the pet background clearly visible through every
-   surface while keeping frosted glass on cards, panels and buttons.
+   FINAL GLASS PASS — keep cards and panels translucent while preserving
+   readable contrast.
    ====================================================================== */
 :root[data-theme] .card,
 :root[data-theme] .stat,
@@ -2347,7 +2373,7 @@ body::before{
 :root[data-theme] .ap-card,
 :root[data-theme] .auth-box,
 :root[data-theme] .auth-card form{
-  background:rgba(192,205,226,.66) !important;
+  background:rgba(255,255,255,.66) !important;
   border-color:rgba(255,255,255,.90) !important;
   box-shadow:0 10px 24px -16px rgba(16,32,60,.28) !important;
   backdrop-filter:blur(13px) saturate(140%) !important;
@@ -2383,6 +2409,60 @@ body::before{
   box-shadow:0 10px 24px -18px rgba(0,0,0,.35) !important;
   backdrop-filter:blur(10px) saturate(130%) !important;
   -webkit-backdrop-filter:blur(10px) saturate(130%) !important;
+}
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .stat,
+:root[data-theme="light"] .band,
+:root[data-theme="light"] .kpi,
+:root[data-theme="light"] .report-group,
+:root[data-theme="light"] .nt-card,
+:root[data-theme="light"] .dstat,
+:root[data-theme="light"] .vm-card,
+:root[data-theme="light"] .an-list,
+:root[data-theme="light"] .an-box,
+:root[data-theme="light"] .an-card,
+:root[data-theme="light"] .an-pane,
+:root[data-theme="light"] .rpt-card,
+:root[data-theme="light"] .rpt-stat,
+:root[data-theme="light"] .ef-card,
+:root[data-theme="light"] .sl-panel,
+:root[data-theme="light"] .sl-stat,
+:root[data-theme="light"] .m-card,
+:root[data-theme="light"] .ma-card,
+:root[data-theme="light"] .iv-card,
+:root[data-theme="light"] .st-sec,
+:root[data-theme="light"] .st-sum,
+:root[data-theme="light"] .ap-card,
+:root[data-theme="light"] .auth-box,
+:root[data-theme="light"] .auth-card form{
+  background:rgba(255,255,255,.66) !important;
+}
+@media(min-width:901px){
+  :root[data-theme="light"]{
+    --shell-bg:rgba(250,249,246,.10);
+    --topbar-bg:rgba(255,255,255,.16);
+    --panel:rgba(255,255,255,.18);
+    --shell-blur:8px;
+  }
+  :root[data-theme="light"] .app :is(.card,.stat,.band,.kpi,.dcard,.report-group,.nt-card,.dstat,.vm-card,.an-list,.an-box,.an-card,.an-pane,.rpt-card,.rpt-stat,.ef-card,.sl-panel,.sl-stat,.m-card,.ma-card,.iv-card,.st-sec,.st-sum,.ap-card,.m-kpi,.sdb-card,.sdb-kpi,.ma-kpi,.mv-kpi,.mv-list-card,.mv-item,.mv-stat,.mv-card){
+    background:rgba(255,255,255,.18)!important;
+    backdrop-filter:blur(8px) saturate(145%)!important;
+    -webkit-backdrop-filter:blur(8px) saturate(145%)!important;
+  }
+  :root[data-theme] .app :is(.card,.stat,.band,.kpi,.dcard,.report-group,.nt-card,.dstat,.vm-card,.an-list,.an-box,.an-card,.an-pane,.rpt-card,.rpt-stat,.ef-card,.sl-panel,.sl-stat,.m-card,.ma-card,.iv-card,.st-sec,.st-sum,.ap-card,.m-kpi,.sdb-card,.sdb-kpi,.ma-kpi,.mv-kpi,.mv-list-card,.mv-item,.mv-stat,.mv-card){
+    box-shadow:0 28px 64px -30px rgba(13,32,63,.44),0 8px 20px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.18)!important;
+    transition:transform .22s ease,box-shadow .22s ease;
+  }
+  :root[data-theme="dark"] .app :is(.card,.stat,.band,.kpi,.dcard,.report-group,.nt-card,.dstat,.vm-card,.an-list,.an-box,.an-card,.an-pane,.rpt-card,.rpt-stat,.ef-card,.sl-panel,.sl-stat,.m-card,.ma-card,.iv-card,.st-sec,.st-sum,.ap-card,.m-kpi,.sdb-card,.sdb-kpi,.ma-kpi,.mv-kpi,.mv-list-card,.mv-item,.mv-stat,.mv-card){
+    box-shadow:0 28px 64px -30px rgba(0,0,0,.72),0 8px 20px rgba(82,125,183,.12),inset 0 1px 0 rgba(175,205,245,.10)!important;
+  }
+  :root[data-theme] .app :is(.kpi,.card,.dcard,.stat,.m-card,.m-kpi,.sdb-card,.sl-panel,.ma-card):hover{
+    transform:translateY(-4px);
+    box-shadow:0 34px 72px -28px rgba(13,32,63,.48),0 10px 24px rgba(255,255,255,.28),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  }
+  :root[data-theme="dark"] .app :is(.kpi,.card,.dcard,.stat,.m-card,.m-kpi,.sdb-card,.sl-panel,.ma-card):hover{
+    box-shadow:0 34px 72px -28px rgba(0,0,0,.78),0 10px 24px rgba(82,125,183,.16),inset 0 1px 0 rgba(175,205,245,.14)!important;
+  }
 }
 /* frosted glass buttons that keep text readable */
 :root[data-theme] button,
@@ -2445,7 +2525,7 @@ body::before{
   :root[data-theme] .mv-card,
   :root[data-theme] .ma-card,
   :root[data-theme] .ma-kpi{
-    background:rgba(192,205,226,.66)!important;
+    background:rgba(255,255,255,.66)!important;
     border-color:rgba(255,255,255,.90)!important;
     box-shadow:0 10px 24px -16px rgba(16,32,60,.28)!important;
     backdrop-filter:blur(13px) saturate(140%)!important;
@@ -2472,7 +2552,7 @@ body::before{
   }
 }
 
-/* Mobile: no page background image; keep transparent containers so card glass still shows. */
+/* Keep mobile content containers transparent over the neutral page background. */
 @media(max-width:900px){
   :root[data-theme] .app,
   :root[data-theme] .main,
@@ -2537,3 +2617,22 @@ body::before{
 :root[data-theme] .sidebar .pm-pop button{color:#fff;background:none}
 :root[data-theme] .sidebar .pm-pop a:hover,
 :root[data-theme] .sidebar .pm-pop button:hover{background:rgba(255,255,255,.10);color:#fff}
+
+/* Keep the navigation flat and understated, with only slight transparency. */
+:root[data-theme] .app .sidebar{
+  background:rgba(17,42,71,.88);
+  border-color:rgba(255,255,255,.14);
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+:root[data-theme] .sidebar .nav a,
+:root[data-theme] .sidebar .nav button{border-radius:9px}
+:root[data-theme] .sidebar .nav a:hover,
+:root[data-theme] .sidebar .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+:root[data-theme] .sidebar .nav a.active{
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  box-shadow:inset 3px 0 rgba(164,196,239,.95);
+}
+:root[data-theme] .sidebar .nav a.active:hover{background:rgba(255,255,255,.18);color:#fff}
