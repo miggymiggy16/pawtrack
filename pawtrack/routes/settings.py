@@ -15,22 +15,9 @@ from ..security import (admin_required, current_user, login_required,
                         password_errors)
 from ..services.email import build_message, mail_config, notify
 from ..services.face import MODEL_NAME, FaceError, pose
-from ..services.identity import ID_TYPES, VERIFICATION_DIR, scan_id
+from ..services.identity import ID_TYPES, scan_id
 from ..services.qr import make_qr, qr_path
 from ..storage import edit, get_settings, load
-
-
-def _id_number_taken(number, ignore_user_id=None):
-    """True when a valid ID number already belongs to a different user account.
-
-    Comparison is case-insensitive and ignores surrounding whitespace. The
-    signed-in user may re-verify with the same ID; everyone else may not.
-    """
-    key = (number or "").strip().lower()
-    if not key:
-        return False
-    return any((u.get("id_number") or "").strip().lower() == key
-               for u in load("users") if u["user_id"] != ignore_user_id)
 
 
 def _settings_redirect():
@@ -129,20 +116,18 @@ def settings_identity_scan():
         return jsonify(ok=False, error="ID scanning failed: " + str(exc)), 400
     if not fields.get("complete"):
         missing = ", ".join(fields.get("missing", [])) or "face"
-        return jsonify(ok=False, error="ID not accepted: missing " + missing + ". Upload a clearer image."), 400
-    if _id_number_taken(fields.get("id_number"), ignore_user_id=current_user()["user_id"]):
-        return jsonify(ok=False, error="This ID number is already registered to another account. Verification cannot be completed."), 400
-    import uuid
-    ext = upload.filename.rsplit(".", 1)[-1].lower() if "." in upload.filename else "png"
-    name = "user_" + current_user()["user_id"] + "_" + uuid.uuid4().hex + "." + ext
-    (VERIFICATION_DIR / name).write_bytes(data)
+        message = "ID not accepted: missing " + missing + ". Upload a clearer image."
+        hint = fields.get("date_hint", "")
+        if hint:
+            message += " OCR read: " + hint
+        return jsonify(ok=False, error=message), 400
+    # ID details stay only in this short-lived session for the current flow.
+    # Nothing extracted from the ID is written to the database or to disk.
     session["settings_pending_id"] = {
         "id_type": id_type, "fields": {k: v for k, v in fields.items() if k != "id_face_descriptor"},
         "id_descriptor": fields.get("id_face_descriptor"),
-        "id_image": "uploads/verifications/" + name,
     }
-    return jsonify(ok=True, fields=session["settings_pending_id"]["fields"],
-                   id_image=session["settings_pending_id"]["id_image"])
+    return jsonify(ok=True, fields=session["settings_pending_id"]["fields"])
 
 
 @app.route("/settings/identity/pose", methods=["POST"])
@@ -181,39 +166,29 @@ def settings_identity_face():
     if best_score < FACE_MATCH_THRESHOLD:
         return jsonify(ok=False, error="Face does not match the ID photo. Please retake the captures."), 400
     me = current_user()
-    if _id_number_taken(pending["fields"].get("id_number"), ignore_user_id=me["user_id"]):
-        return jsonify(ok=False, error="This ID number is already registered to another account. Verification cannot be completed."), 400
+    # Only the face embedding is stored (for face login). No ID-derived data
+    # (number, name, birthday, address, expiry, image) is ever persisted.
     with edit("users") as users:
         for u in users:
             if u["user_id"] == me["user_id"]:
-                u["id_type"] = pending["id_type"]
-                u["id_number"] = pending["fields"].get("id_number", "")
-                u["id_full_name"] = pending["fields"].get("full_name", "")
-                u["id_date_of_birth"] = pending["fields"].get("date_of_birth", "")
-                u["id_address"] = pending["fields"].get("address", "")
-                u["id_expiry_date"] = pending["fields"].get("expiry_date", "")
-                u["id_image"] = pending["id_image"]
-                u["id_verified_at"] = now_str()
                 u["face_descriptors"] = descriptors
                 u["face_enrolled_at"] = now_str()
                 u["face_model"] = MODEL_NAME
     session.pop("settings_pending_id", None)
-    return jsonify(ok=True, score=round(best_score, 3), message="Identity verification complete.")
+    return jsonify(ok=True, score=round(best_score, 3), message="Face ID registered. ID details were not stored.")
 
 
 @app.route("/settings/identity/remove", methods=["POST"])
 @login_required
 def settings_identity_remove():
-    """Remove all stored identity verification (ID + face) for the signed-in user."""
+    """Remove the stored face ID for the signed-in user (no ID data is stored)."""
     me = current_user()
     with edit("users") as users:
         for u in users:
             if u["user_id"] == me["user_id"]:
-                for key in ("id_type", "id_number", "id_full_name", "id_date_of_birth", "id_address",
-                            "id_expiry_date", "id_image", "id_verified_at",
-                            "face_descriptors", "face_enrolled_at", "face_model"):
+                for key in ("face_descriptors", "face_enrolled_at", "face_model"):
                     u.pop(key, None)
-    flash("Your identity verification was removed.", "success")
+    flash("Your face ID was removed.", "success")
     return _settings_redirect()
 
 

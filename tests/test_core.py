@@ -41,6 +41,81 @@ class TestIdentityPrimitives(unittest.TestCase):
         result = scan_id(self.img, 'Philippine National ID')
         self.assertTrue(result['complete'], result.get('missing'))
 
+    def test_parse_fields_date_formats(self):
+        cases = [('01/15/1995', '1995-01-15'), ('15/01/1995', '1995-01-15'),
+                 ('1995/01/15', '1995-01-15'), ('15-JAN-95', '1995-01-15'),
+                 ('January 15, 1995', '1995-01-15'), ('15 January 1995', '1995-01-15'),
+                 ('AUGUST 16, 2006', '2006-08-16'), ('AUGUST 16, ZOO6', '2006-08-16'),
+                 ('AUGUST l6, 2006', '2006-08-16'), ('AU6U5T 16, 2006', '2006-08-16'),
+                 ('AU6UST l6, ZOO6', '2006-08-16')]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                parsed = parse_fields(f'Petsa ng Kapanganakan/Date of Birth\n{value}\n')
+                self.assertEqual(parsed['date_of_birth'], expected)
+
+    def test_dob_is_found_below_label(self):
+        text = ('Petsa ng Kapanganakan/Date of Birth\n'
+                'PHL\n1234-5678-9012-3456\nAUGUST 16, 2006\n'
+                'Tirahan/Address\n1040 BLK 5 LOT 18 VILLA DE LIPA\n')
+        self.assertEqual(parse_fields(text)['date_of_birth'], '2006-08-16')
+
+    def test_dob_split_across_lines(self):
+        text = ('Petsa ng Kapanganakan/Date of Birth\n'
+                'AUGUST 16,\n2006\nTirahan/Address\n1040 BLK 5 LOT 18\n')
+        self.assertEqual(parse_fields(text)['date_of_birth'], '2006-08-16')
+
+    def test_address_includes_second_line(self):
+        text = ('Tirahan/Address\n1040 BLK 5 LOT 18 VILLA DE LIPA\n'
+                'MARAUOY, CITY OF LIPA, BATANGAS\n'
+                'Petsa ng Kapanganakan/Date of Birth\nAUGUST 16, 2006\n')
+        address = parse_fields(text)['address']
+        self.assertIn('MARAUOY', address)
+        self.assertIn('BATANGAS', address)
+        self.assertNotIn('AUGUST', address)
+
+    def test_address_strips_leading_noise(self):
+        text = ('Tirahan/Address\n'
+                'i 1080 BLK 5 LOT 18 VILLA DE UP4AMARAUOY CITY OF (2\n')
+        address = parse_fields(text)['address']
+        self.assertNotIn('4A', address)
+        self.assertNotIn('(2', address)
+        self.assertTrue(address.startswith('1080'))
+        self.assertIn('MARAUOY', address)
+        self.assertNotIn(',,', address)
+
+    def test_address_fixes_marauoy_variant(self):
+        text = ('Tirahan/Address\n'
+                '1040 BLK 5 LOT 18, VILLA DE LIPA T ARAUOY, CITY OF , LIPA, BATANGAS\n')
+        address = parse_fields(text)['address']
+        self.assertIn('MARAUOY', address)
+        self.assertNotRegex(address, r"\bT?ARAUOY\b")
+        self.assertNotIn('CITY OF ,', address)
+        self.assertNotIn('CITY OF,', address)
+        self.assertIn('CITY OF LIPA', address)
+
+    def test_address_recovers_place_from_other_pass(self):
+        text = ('Tirahan/Address\n'
+                'i 1080 BLK 5 LOT 18 VILLA DE UP4AMARAUOY CITY OF (2\n'
+                'Tirahan/Address\nDE LIPAAZMARAUOY, CITY OF\n')
+        address = parse_fields(text)['address']
+        self.assertIn('Lipa', address)
+        self.assertNotIn('4A', address)
+        self.assertNotIn('Tirahan', address)
+
+    def test_parse_fields_cleans_ocr_noise(self):
+        text = ('Apelyido/Last Name\nNN DELA CRUZ\n'
+                'Mga Pangalan/Given Names\n| = 4 JUAN CARLOS %,\n'
+                'Gitnang Apelyido/Middle Name\nSANTOS a\n'
+                'Petsa ng Kapanganakan/Date of Birth ~\nrandom line\n15-JAN-1995\n'
+                'Tirahan/Address\n123 SAMPLE ST., BRGY. TESTING, METRO MANILA Tig\n'
+                'ID Number: 1234-5678-9012-3456 |\n')
+        parsed = parse_fields(text)
+        self.assertEqual(parsed['full_name'], 'JUAN CARLOS SANTOS DELA CRUZ')
+        self.assertEqual(parsed['date_of_birth'], '1995-01-15')
+        self.assertEqual(parsed['id_number'], '1234-5678-9012-3456')
+        self.assertNotIn('Tig', parsed['address'])
+        self.assertNotIn('NN', parsed['full_name'])
+
     def test_face_pose_estimation(self):
         result = pose(self.img)
         self.assertIn('yaw', result)
@@ -93,16 +168,30 @@ class TestPages(unittest.TestCase):
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
 
 
-class TestIdentityValidation(unittest.TestCase):
-    def test_duplicate_id_number_is_rejected(self):
-        from pawtrack.routes.settings import _id_number_taken
+class TestUserValidation(unittest.TestCase):
+    def test_duplicate_email_is_rejected(self):
+        from pawtrack.routes.users import validate_user
         from pawtrack.storage import load
-        owner = next((u for u in load('users') if u.get('id_number')), None)
+        owner = next((u for u in load('users') if (u.get('email') or '').strip()), None)
         if not owner:
-            self.skipTest('No verified ID number in the sample data')
-        number = owner['id_number']
-        self.assertTrue(_id_number_taken(number))
-        self.assertFalse(_id_number_taken(number, ignore_user_id=owner['user_id']))
+            self.skipTest('No user email in the sample data')
+        msg = 'That email is already in use by another account.'
+        form = {'username': 'emailcheck', 'full_name': 'Email Check',
+                'email': owner['email'].upper(), 'role': 'staff'}
+        _, errors = validate_user(form)
+        self.assertIn(msg, errors)
+        _, own_errors = validate_user(form, existing=owner)
+        self.assertNotIn(msg, own_errors)
+
+
+class TestIdentityValidation(unittest.TestCase):
+    def test_no_id_data_is_stored(self):
+        from pawtrack.storage import load
+        banned = ('id_number', 'id_type', 'id_full_name', 'id_date_of_birth',
+                  'id_address', 'id_expiry_date', 'id_image', 'id_verified_at')
+        for user in load('users'):
+            for key in banned:
+                self.assertNotIn(key, user, f'{key} must not be stored on a user')
 
 
 if __name__ == '__main__':

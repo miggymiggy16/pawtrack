@@ -38,6 +38,8 @@ def validate_user(form, existing=None):
         errors.append("Full name is required.")
     if f["email"] and not valid_email(f["email"]):
         errors.append("Email is not valid.")
+    elif f["email"] and any((u.get("email") or "").strip().lower() == f["email"].lower() for u in others):
+        errors.append("That email is already in use by another account.")
     if f["role"] not in ROLE_LABELS:
         errors.append("Role must be Administrator, Veterinary Staff or Cashier.")
     return f, errors

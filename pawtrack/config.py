@@ -71,7 +71,7 @@ DEFAULT_SETTINGS = {
 DEFAULT_FILES = {
     "animals": [], "vaccinations": [], "users": [], "notifications": [],
     "inventory": [], "inventory_transactions": [], "settings": {},
-    "pos_sales": [], "pos_services": [], "verifications": [],
+    "pos_sales": [], "pos_services": [],   # no ID/verification data is stored
     "notification_reads": {},      # {user_id: {notification key: "read at"}}
 }
 

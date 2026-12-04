@@ -8,7 +8,7 @@
 
 {% block content %}
 {% set admin = user.role == 'admin' %}
-{% set verified = user.id_verified_at and user.face_descriptors %}
+{% set face_ready = user.face_descriptors %}
 {% set contact_ok = s.clinic.phone and s.clinic.email %}
 <div class="st-head">
   <h1>{{ 'Settings' if admin else 'My profile' }}</h1>
@@ -27,9 +27,9 @@
     <span class="st-sico">{{ icon('mail') }}</span>
     <span class="st-stxt"><b>Email sending</b><small>{{ 'Configured' if mail.configured else 'Not configured' }}</small></span></a>
   {% endif %}
-  <a class="st-sum {{ 'st-ok' if verified else 'st-warn' }}" href="#identity">
+  <a class="st-sum {{ 'st-ok' if face_ready else 'st-warn' }}" href="#identity">
     <span class="st-sico">{{ icon('shield') }}</span>
-    <span class="st-stxt"><b>ID verification</b><small>{{ 'Verified' if verified else 'Not verified' }}</small></span></a>
+    <span class="st-stxt"><b>Face ID</b><small>{{ 'Registered' if face_ready else 'Not registered' }}</small></span></a>
 </div>
 
 <div class="st-layout">
@@ -122,10 +122,10 @@
 
     <section class="st-sec" id="identity">
       <h2>Identity verification</h2>
-      <p class="st-lead">Upload your ID, scan it, register your face, then match it against the ID photo. Face verification is required to finish signing in after your password. Only a face descriptor (numbers) and ID details are stored — never a face photo.</p>
-      <p id="idv-status" class="small">Status: {% if verified %}<b style="color:var(--ok)">verified</b> on {{ user.id_verified_at }}{% else %}<b style="color:var(--warn)">not yet verified</b>{% endif %}</p>
+      <p class="st-lead">Upload your ID, scan it, register your face, then match it against the ID photo. Face verification is required to finish signing in after your password. Only a face descriptor (numbers) is stored — no ID details, ID image, or face photo are kept.</p>
+      <p id="idv-status" class="small">Status: {% if face_ready %}<b style="color:var(--ok)">face ID registered</b>{% if user.face_enrolled_at %} on {{ user.face_enrolled_at }}{% endif %}{% else %}<b style="color:var(--warn)">no face ID registered</b>{% endif %}. ID details are never stored.</p>
 
-      {% if not verified %}
+      {% if not face_ready %}
       <div class="idv-wizard">
         <div class="idv-step active" data-step="1"><b>1</b> Upload ID</div>
         <div class="idv-step" data-step="2"><b>2</b> Scan &amp; extract</div>
@@ -188,7 +188,7 @@
 
       <div id="idvStatus" class="face-status" role="status" aria-live="polite"></div>
       {% else %}
-      <p>Your identity is verified. Face verification will be required at login.</p>
+      <p>Your face ID is registered. Face verification will be required at login. No ID details are stored.</p>
       {% endif %}
     </section>
 

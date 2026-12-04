@@ -199,6 +199,8 @@ def reset_password(token):
                 flash(problem, "error")
         elif new != confirm:
             flash("New password and confirmation do not match.", "error")
+        elif check_password_hash(user["password_hash"], new):
+            flash("New password cannot be the same as your current password.", "error")
         else:
             with edit("users") as users:
                 for u in users:

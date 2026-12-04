@@ -21,6 +21,7 @@ Jinja2==3.1.6
 MarkupSafe==3.0.4
 numpy==2.5.4
 pillow==13.0.0
+rapidocr==3.10.0            # local OCR for ID scanning (ONNX Runtime); Tesseract is an optional fallback
 pycparser==3.12
 PyMySQL==1.2.4
 python-dotenv==1.2.4
