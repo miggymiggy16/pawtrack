@@ -27,7 +27,7 @@ p{margin:.3rem 0 .8rem}
 :focus-visible{outline:3px solid var(--light);outline-offset:2px}
 
 /* ---------- layout ---------- */
-.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;border:1px solid var(--line)}
 .sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--rail);
   border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;z-index:30}
 .brand{display:flex;align-items:center;gap:12px;padding:4px 10px 10px;color:var(--white)}
