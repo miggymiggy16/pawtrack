@@ -28,7 +28,24 @@
         <div class="field"><label class="lbl" for="animal_name">{{ icon('paw') }}Animal name <span class="req">*</span></label>
           <input id="animal_name" name="animal_name" value="{{ form.animal_name }}" placeholder="e.g. Bella" required></div>
         <div class="field"><label class="lbl" for="breed">{{ icon('bone') }}Breed</label>
-          <input id="breed" name="breed" value="{{ form.breed }}" placeholder="e.g. Golden Retriever" pattern="[A-Za-z .'\-]+" title="Letters only (spaces, dot, hyphen allowed)"></div>
+          <input id="breed" name="breed" value="{{ form.breed }}" placeholder="Choose or type a breed" list="dog-breeds" pattern="[A-Za-z .'\-]+" title="Letters only (spaces, dot, hyphen allowed)">
+          <datalist id="dog-breeds">
+            <option value="Affenpinscher"><option value="Afghan Hound"><option value="Airedale Terrier">
+            <option value="Akita"><option value="Alaskan Malamute"><option value="American Bulldog">
+            <option value="Australian Shepherd"><option value="Beagle"><option value="Belgian Malinois">
+            <option value="Bichon Frise"><option value="Border Collie"><option value="Boston Terrier">
+            <option value="Boxer"><option value="Bulldog"><option value="Bull Terrier">
+            <option value="Cane Corso"><option value="Cavalier King Charles Spaniel"><option value="Chihuahua">
+            <option value="Chow Chow"><option value="Cocker Spaniel"><option value="Dachshund">
+            <option value="Doberman Pinscher"><option value="French Bulldog"><option value="German Shepherd">
+            <option value="Golden Retriever"><option value="Great Dane"><option value="Jack Russell Terrier">
+            <option value="Labrador Retriever"><option value="Maltese"><option value="Mixed Breed">
+            <option value="Pomeranian"><option value="Poodle"><option value="Pug">
+            <option value="Rottweiler"><option value="Samoyed"><option value="Shih Tzu">
+            <option value="Siberian Husky"><option value="Yorkshire Terrier"><option value="Aspin">
+            <option value="Other">
+          </datalist>
+          <small>For dogs, choose a suggestion; select Other or type any breed directly.</small></div>
         <div class="field"><label class="lbl" for="age">{{ icon('calendar') }}Age</label>
           <input id="age" name="age" value="{{ form.age }}" placeholder="e.g. 2" inputmode="numeric" pattern="\d{1,2}(\.\d)?" maxlength="4" title="Numbers only, maximum 2 digits (e.g. 2 or 12.5)"></div>
         <div class="field"><label class="lbl" for="registration_date">{{ icon('calendar') }}Registration date</label>

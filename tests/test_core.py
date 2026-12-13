@@ -119,6 +119,12 @@ class TestPages(unittest.TestCase):
             with self.subTest(path=path):
                 r = self.client.get(path, headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
+    def test_animal_form_offers_dog_breeds_and_custom_entry(self):
+        response = self.client.get('/animals/new', headers={'Authorization': AUTH})
+        self.assertIn(b'<datalist id="dog-breeds">', response.data)
+        self.assertIn(b'<option value="Golden Retriever">', response.data)
+        self.assertIn(b'<option value="Other">', response.data)
+        self.assertIn(b'type any breed directly', response.data)
     def test_all_analytics_reports_render(self):
         keys = ['species', 'ownership', 'sex', 'breed', 'status', 'monitoring',
                 'trends', 'vaccines', 'coverage-species', 'coverage-ownership',
@@ -149,6 +155,16 @@ class TestUserValidation(unittest.TestCase):
         self.assertIn(msg, errors)
         _, own_errors = validate_user(form, existing=owner)
         self.assertNotIn(msg, own_errors)
+class TestAnimalBreedValidation(unittest.TestCase):
+    def test_standard_and_custom_breeds_are_preserved(self):
+        from pawtrack.routes.animals import validate_animal
+        for breed in ('Golden Retriever', 'Aspin mix'):
+            with self.subTest(breed=breed):
+                form = {'animal_name': 'Bella', 'species': 'Dog', 'breed': breed,
+                        'sex': 'Unknown', 'ownership_status': 'Stray'}
+                validated, errors = validate_animal(form)
+                self.assertEqual(errors, [])
+                self.assertEqual(validated['breed'], breed)
 class TestIdentityValidation(unittest.TestCase):
     def test_no_id_data_is_stored(self):
         from pawtrack.storage import load

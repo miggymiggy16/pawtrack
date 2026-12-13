@@ -9,6 +9,24 @@
     { id: 'owner_mobile',  strip: /[^0-9 +\-]/g,      hint: 'Owner mobile number: numbers only.' }
   ];
 
+  var species = document.getElementById('species');
+  var breed = document.getElementById('breed');
+  if (species && breed) {
+    function updateBreedSuggestions() {
+      if (species.value === 'Dog') breed.setAttribute('list', 'dog-breeds');
+      else breed.removeAttribute('list');
+    }
+
+    species.addEventListener('change', updateBreedSuggestions);
+    breed.addEventListener('change', function () {
+      if (breed.value === 'Other') {
+        breed.value = '';
+        breed.focus();
+      }
+    });
+    updateBreedSuggestions();
+  }
+
   function noteFor(input) {
     var note = input.parentNode.querySelector('.input-error');
     if (!note) {
