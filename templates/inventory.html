@@ -36,7 +36,7 @@
   <label class="iv-sel" for="category"><span class="sr">Category</span>
     <select id="category" name="category">
       <option value="">All Categories</option>
-      {% for c in categories %}<option {{ 'selected' if args.category==c }}>{{ c }}</option>{% endfor %}
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if args.category==c }}>{{ c }}{% if category_units.get(c) %} &middot; {{ category_units[c]|join(', ') }}{% endif %}</option>{% endfor %}
     </select></label>
   <label class="iv-sel" for="view"><span class="sr">Stock status</span>
     <select id="view" name="view">
@@ -57,7 +57,7 @@
     <span class="inv-hint">Click an item to view details</span>
   </div>
   <div class="inv-allwrap" id="invAllList">
-    <div class="table-wrap"><table class="iv-list-table"><thead><tr><th>Item</th><th>Category</th><th>Quantity</th>{% if not readonly %}<th>Sell price</th>{% endif %}<th>Expiration</th><th>Stock</th><th>Expiry</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="iv-list-table"><thead><tr><th>Item</th><th>Category</th><th>Quantity</th><th>Measurement</th>{% if not readonly %}<th>Sell price</th>{% endif %}<th>Expiration</th><th>Stock</th><th>Expiry</th></tr></thead><tbody>
     {% for i in rows %}
     {% set detail = {'id': i.item_id, 'name': i.item_name, 'category': i.category, 'image': i.image_url or '',
                      'stock': i.stock_status, 'expiry': i.expiry_status or '', 'quantity': i.quantity,
@@ -69,7 +69,8 @@
     <tr class="iv-open-detail" tabindex="0" data-detail='{{ detail|tojson }}'>
       <td><div class="item-cell">{% if i.image_url %}<img class="thumb" src="{{ i.image_url }}" alt="{{ i.item_name }}" loading="lazy">{% else %}<span class="thumb none" title="No picture">{{ icon('box') }}</span>{% endif %}<span class="iv-item-text"><b>{{ i.item_name }}</b><small>{{ i.item_id }}</small></span></div></td>
       <td data-label="Category">{{ i.category }}</td>
-      <td class="nowrap" data-label="Quantity"><b>{{ i.quantity }}</b> {{ i.unit }}</td>
+      <td class="nowrap" data-label="Quantity"><b>{{ '%g'|format(i.quantity|float) }}</b></td>
+      <td class="nowrap" data-label="Measurement">{{ i.unit }}</td>
       {% if not readonly %}<td class="nowrap" data-label="Sell price">{{ i.selling_price|money if i.selling_price else '-' }}</td>{% endif %}
       <td class="nowrap" data-label="Expiration">{{ i.expiration_date|fmt_date if i.expiration_date else '-' }}</td>
       <td data-label="Stock">{{ badge(i.stock_status) }}</td>
@@ -112,5 +113,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/inventory.js') }}"></script>
+<script src="{{ url_for('static', filename='js/inventory.js') }}?v=20261213"></script>
 {% endblock %}

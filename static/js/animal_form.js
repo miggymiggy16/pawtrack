@@ -33,7 +33,7 @@
   // Block invalid characters at the moment they are typed.
   RULES.forEach(function (rule) {
     var input = document.getElementById(rule.id);
-    if (!input) return;
+    if (!input || input.tagName !== 'INPUT') return;
 
     input.addEventListener('input', function () {
       var before = input.value;

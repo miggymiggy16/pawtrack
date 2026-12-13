@@ -110,7 +110,7 @@
   /* ---------- refresh the host page in place (no redirect / no reload) ---------- */
   function refreshPage(flashes, myGen) {
     var state = captureState();
-    return fetch(window.location.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+    return fetch(window.location.href, { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
       .then(function (r) { return r.text(); })
       .then(function (html) {
         if (myGen !== generation) return;
@@ -218,7 +218,7 @@
     if (!dlg.open) dlg.showModal();
     document.documentElement.classList.add('fm-open');
     body.innerHTML = '<div class="fm-loading"><span class="fm-spin" aria-hidden="true"></span>Loading&hellip;</div>';
-    fetch(href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+    fetch(href, { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
       .then(function (html) { render(html, href, myGen); })
       .catch(function () { close(); });               // never redirect on failure

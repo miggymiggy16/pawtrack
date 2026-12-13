@@ -41,7 +41,7 @@
       + (data.expiry && data.expiry !== 'Valid'
          ? '<span class="iv-pill sev-' + data.expiry.toLowerCase().replace(/\s+/g, '-') + '">' + data.expiry + '</span>' : '');
     var rows = [
-      ['Item ID', data.id], ['Quantity', data.quantity + ' ' + (data.unit || '')],
+      ['Item ID', data.id], ['Quantity', data.quantity], ['Measurement', data.unit],
       ['Minimum stock', data.min], ['Unit cost', data.cost], ['Selling price', data.price],
       ['Total value', data.value], ['Expiration', data.expires],
       ['Batch / lot', data.batch], ['Manufacturer', data.manufacturer], ['Supplier', data.supplier]

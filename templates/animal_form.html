@@ -17,7 +17,7 @@
           <input id="animal_id_view" value="{{ form.animal_id if editing else 'Generated automatically when you save' }}" readonly tabindex="-1" aria-readonly="true">
           {% if editing %}<small>The ID cannot be changed because the QR code uses it.</small>{% else %}<small>A unique ID (PT-0001, PT-0002 ...) is assigned for you.</small>{% endif %}</div>
         <div class="field"><label class="lbl" for="species">{{ icon('paw') }}Species <span class="req">*</span></label>
-          <select id="species" name="species" required><option value="">Choose...</option>{% for s in species %}<option {{ 'selected' if form.species==s }}>{{ s }}</option>{% endfor %}</select></div>
+          <select id="species" name="species" required onchange="if(window.pawtrackApplyBreeds){window.pawtrackApplyBreeds(this, this.form.querySelector('select[name=breed]'));}"><option value="">Choose...</option>{% for s in species %}<option {{ 'selected' if form.species==s }}>{{ s }}</option>{% endfor %}</select></div>
         <div class="field"><label class="lbl" for="sex">{{ icon('sex') }}Sex <span class="req">*</span></label>
           <select id="sex" name="sex" required><option value="">Choose...</option>{% for s in ['Male','Female','Unknown'] %}<option {{ 'selected' if form.sex==s }}>{{ s }}</option>{% endfor %}</select></div>
         <div class="field"><label class="lbl" for="color">{{ icon('droplet') }}Color</label>
@@ -27,8 +27,12 @@
       <div class="fi-col">
         <div class="field"><label class="lbl" for="animal_name">{{ icon('paw') }}Animal name <span class="req">*</span></label>
           <input id="animal_name" name="animal_name" value="{{ form.animal_name }}" placeholder="e.g. Bella" required></div>
-        <div class="field"><label class="lbl" for="breed">{{ icon('bone') }}Breed</label>
-          <input id="breed" name="breed" value="{{ form.breed }}" placeholder="e.g. Golden Retriever" pattern="[A-Za-z .'\-]+" title="Letters only (spaces, dot, hyphen allowed)"></div>
+        <div class="field"><label class="lbl" for="breed">{{ icon('bone') }}Breed <span class="req">*</span></label>
+          <select id="breed" name="breed" required disabled data-current="{{ form.breed or '' }}">
+            <option value="">Choose a species first...</option>
+          </select>
+          <small class="field-hint">Choose a species first to see available breeds.</small>
+</div>
         <div class="field"><label class="lbl" for="age">{{ icon('calendar') }}Age</label>
           <input id="age" name="age" value="{{ form.age }}" placeholder="e.g. 2" inputmode="numeric" pattern="\d{1,2}(\.\d)?" maxlength="4" title="Numbers only, maximum 2 digits (e.g. 2 or 12.5)"></div>
         <div class="field"><label class="lbl" for="registration_date">{{ icon('calendar') }}Registration date</label>
@@ -85,19 +89,94 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/animal_form.js') }}"></script>
 <script>
-(function(){
+(function () {
+  'use strict';
+
   var status = document.getElementById('ownership_status');
   var email = document.getElementById('owner_email');
   var name = document.getElementById('owner_name');
-  var mobile = document.getElementById('owner_mobile');
-  function toggle(){
-    if(!status || !email) return;
+  function toggleOwner() {
+    if (!status || !email) return;
     var owned = status.value === 'Owned';
     email.required = owned;
-    if(name) name.required = owned;
+    if (name) name.required = owned;
   }
-  if(status) status.addEventListener('change', toggle);
-  toggle();
+  if (status) status.addEventListener('change', toggleOwner);
+  toggleOwner();
+
+  var BREEDS = {
+    Dog: ['Aspin', 'Askal', 'Labrador Retriever', 'Shih Tzu', 'Golden Retriever', 'Pomeranian',
+          'Beagle', 'Chihuahua', 'Poodle', 'German Shepherd', 'Bulldog', 'Dachshund', 'Boxer',
+          'Great Dane', 'Siberian Husky', 'Alaskan Malamute', 'Akita', 'Collie', 'Corgi',
+          'Dalmatian', 'Jack Russell Terrier', 'Maltese', 'Pug', 'Rottweiler', 'Schnauzer',
+          'Yorkshire Terrier'],
+    Cat: ['Aspin', 'Puspin', 'Persian', 'Siamese', 'Maine Coon', 'Ragdoll', 'British Shorthair',
+          'Scottish Fold', 'Bengal', 'Sphynx', 'Russian Blue', 'Abyssinian', 'Birman', 'Burmese',
+          'Exotic Shorthair', 'Himalayan', 'Manx', 'Norwegian Forest Cat', 'Selkirk Rex',
+          'Siberian', 'Somali', 'Tonkinese', 'Turkish Angora', 'Turkish Van'],
+    Rabbit: ['Holland Lop', 'Mini Rex', 'Netherland Dwarf', 'Lionhead', 'Dutch', 'Mini Lop',
+             'English Spot', 'Harlequin', 'Rex', 'New Zealand'],
+    Bird: ['Parakeet', 'Cockatiel', 'Parrot', 'Lovebird', 'Canary', 'Finch', 'Macaw', 'Cockatoo',
+           'African Grey', 'Budgie'],
+    Other: ['Guinea Pig', 'Hamster', 'Ferret', 'Turtle', 'Snake', 'Lizard', 'Chinchilla',
+            'Gerbil', 'Degus']
+  };
+
+  // Scope the lookup to the breed field's own form so the list page's
+  // #species filter (same id) is never picked up instead.
+  var breedEl = document.getElementById('breed') || document.querySelector('select[name="breed"]');
+  var speciesEl = breedEl && breedEl.form
+    ? breedEl.form.querySelector('select[name="species"]')
+    : document.querySelector('select[name="species"]');
+
+  function applyBreeds(speciesSelect, breedSelect) {
+    if (!speciesSelect || !breedSelect) return;
+    var list = BREEDS[speciesSelect.value] || [];
+    var remembered = breedSelect.getAttribute('data-current') || breedSelect.value || '';
+
+    breedSelect.innerHTML = '';
+
+    var first = document.createElement('option');
+    first.value = '';
+    first.textContent = list.length ? 'Choose breed...' : 'Choose a species first...';
+    breedSelect.appendChild(first);
+
+    for (var i = 0; i < list.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = list[i];
+      opt.textContent = list[i];
+      breedSelect.appendChild(opt);
+    }
+
+    breedSelect.disabled = list.length === 0;
+
+    if (remembered) {
+      breedSelect.value = remembered;
+      if (breedSelect.value !== remembered) breedSelect.value = '';
+      breedSelect.setAttribute('data-current', '');
+    }
+  }
+
+  if (speciesEl && breedEl) {
+    speciesEl.addEventListener('change', function () { applyBreeds(speciesEl, breedEl); });
+    speciesEl.addEventListener('input', function () { applyBreeds(speciesEl, breedEl); });
+    applyBreeds(speciesEl, breedEl);
+  }
+
+  // Delegated fallback: keeps working when the popup re-renders the form and this
+  // page's script runs again. Scoped by the field's own form, so the list page's
+  // species filter (which shares id="species") can never interfere.
+  window.pawtrackApplyBreeds = applyBreeds;
+
+  if (!window.__ptBreedDelegated) {
+    window.__ptBreedDelegated = true;
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'SELECT' || t.name !== 'species' || !t.form) return;
+      var br = t.form.querySelector('select[name="breed"]');
+      if (br) applyBreeds(t, br);
+    });
+  }
 })();
 </script>
 {% endblock %}

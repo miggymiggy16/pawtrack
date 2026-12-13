@@ -96,9 +96,14 @@ def inventory():
                and (not args["category"] or i["category"] == args["category"])
                and (args["view"] not in views or views[args["view"]](i))]
     shown, page, pages = page_slice(matched, request.args.get("page", "1"))
+    category_units = {}
+    for i in items:
+        category_units.setdefault(i["category"], set()).add(i["unit"])
+    category_units = {k: sorted(v) for k, v in category_units.items()}
     return render_template("inventory.html", rows=shown, total=len(matched), page=page, pages=pages,
                            page_args={k: v for k, v in args.items() if v},
                            page_links=pager_numbers(page, pages), args=args, categories=CATEGORIES,
+                           category_units=category_units,
                            counts=inventory_counts(items), readonly=readonly)
 
 

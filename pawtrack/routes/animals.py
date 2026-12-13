@@ -2,7 +2,7 @@ import re
 import secrets
 from datetime import date
 
-from flask import abort, flash, redirect, render_template, request, session, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 from ..config import OWNERSHIP_CHOICES, SEX_CHOICES, SPECIES_CHOICES, UP_TO_DATE
 from ..extensions import app
@@ -20,6 +20,18 @@ BREED_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 AGE_RE = re.compile(r"^\d{1,2}(?:\.\d)?$")
 MOBILE_RE = re.compile(r"^09\d{9}$")
+
+
+def get_breeds_by_species():
+    """Return {species: [breeds, ...]} from existing animal records."""
+    animals = load("animals")
+    result = {}
+    for a in animals:
+        sp = a.get("species")
+        br = a.get("breed", "").strip()
+        if sp and br:
+            result.setdefault(sp, set()).add(br)
+    return {k: sorted(v) for k, v in result.items()}
 
 
 # validate_animal
@@ -159,7 +171,8 @@ def animal_new():
                   ("" if made else " QR image could not be created: install the 'qrcode' package."), "success")
             return redirect(safe_next(request.form.get("next"), url_for("animal_view", animal_id=form["animal_id"])))
     return render_template("animal_form.html", form=form, editing=False, species=SPECIES_CHOICES,
-                           today=date.today().isoformat())
+                           today=date.today().isoformat(),
+                           breeds_by_species=get_breeds_by_species())
 
 
 @app.route("/animals/<animal_id>")
@@ -202,7 +215,8 @@ def animal_edit(animal_id):
             return redirect(url_for("animal_view", animal_id=animal_id))
     form["photo_url"] = animal_photo_url(animal)
     return render_template("animal_form.html", form=form, editing=True, species=SPECIES_CHOICES,
-                           today=date.today().isoformat())
+                           today=date.today().isoformat(),
+                           breeds_by_species=get_breeds_by_species())
 
 
 @app.route("/animals/<animal_id>/photo", methods=["POST"])
@@ -251,3 +265,17 @@ def animal_delete(animal_id):
           (f" Vaccine stock used by those records was returned to inventory ({returned} unit(s))." if returned else ""),
           "success")
     return redirect(url_for("animals_list"))
+
+
+@app.route("/animals/breeds")
+@permission_required("animals.view")
+def animal_breeds():
+    """Return breed options for a given species."""
+    species = request.args.get("species", "").strip()
+    if not species:
+        return jsonify({"breeds": []})
+    animals = load("animals")
+    breeds = sorted({a.get("breed", "") for a in animals
+                     if a.get("species", "").lower() == species.lower()
+                     and a.get("breed", "").strip()})
+    return jsonify({"breeds": breeds})

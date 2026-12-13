@@ -8,7 +8,7 @@
   <section class="card"><h2>Details</h2>
     <div class="item-top"><div class="pic-box">{% if i.image_url %}<img src="{{ i.image_url }}" alt="Picture of {{ i.item_name }}">{% else %}<span class="ph">{{ icon('box') }}No picture added</span>{% endif %}</div>
     <dl class="kv">
-    <dt>Quantity</dt><dd><b>{{ i.quantity }} {{ i.unit }}</b> {{ badge(i.stock_status) }}</dd><dt>Minimum stock</dt><dd>{{ i.min_stock }}</dd>
+    <dt>Quantity</dt><dd><b>{{ '%g'|format(i.quantity|float) }}</b> {{ badge(i.stock_status) }}</dd><dt>Measurement</dt><dd>{{ i.unit }}</dd><dt>Minimum stock</dt><dd>{{ i.min_stock }}</dd>
     <dt>Expiration</dt><dd>{{ i.expiration_date|fmt_date if i.expiration_date else 'Does not expire' }} {{ badge(i.expiry_status) }}</dd>
     {% if i.category == 'Vaccines' %}<dt>Vaccine type</dt><dd>{{ i.vaccine_type or '-' }}</dd><dt>Manufacturer / brand</dt><dd>{{ i.manufacturer or '-' }}</dd><dt>Batch / lot</dt><dd>{{ i.batch_number or '-' }}</dd>{% endif %}
     <dt>Supplier</dt><dd>{{ i.supplier or '-' }}</dd>{% if can('inventory.manage') %}<dt>Unit cost</dt><dd>{{ i.unit_cost|money }} <span class="small muted">per {{ i.unit }}</span></dd><dt>Selling price (POS)</dt><dd>{% if i.selling_price %}{{ i.selling_price|money }} <span class="small muted">per {{ i.unit }}</span>{% else %}<span class="muted">Not sold at the POS</span>{% endif %}</dd><dt>Stock value</dt><dd>{{ i.value|money }} <span class="small muted">({{ i.quantity }} &times; {{ i.unit_cost|money }})</span></dd>{% endif %}

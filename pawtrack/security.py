@@ -145,9 +145,11 @@ def init_access_gate(app):
     open_paths = ("/animal/", "/static/css/", "/static/js/", "/static/img/", "/static/fonts/")
 
     @app.before_request
-# access_gate
     def access_gate():
         if request.path.startswith(open_paths):
+            return None
+        # If user is already logged in via session, skip Basic Auth
+        if current_user():
             return None
         header = request.headers.get("Authorization", "")
         if header.startswith("Basic "):
@@ -190,6 +192,8 @@ def init_security(app):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "SAMEORIGIN"
         resp.headers["Referrer-Policy"] = "same-origin"
+        if resp.mimetype == "text/html":
+            resp.headers["Cache-Control"] = "no-store, must-revalidate"
         return resp
 
     @app.errorhandler(400)
