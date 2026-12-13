@@ -21,7 +21,6 @@ from ..storage import edit, issue_animal_id, load, lock
 BREED_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 AGE_RE = re.compile(r"^\d{1,2}(?:\.\d)?$")
-<<<<<<< HEAD
 MOBILE_RE = re.compile(r"^09\d{9}$")
 
 
@@ -37,8 +36,6 @@ def get_breeds_by_species():
     return {k: sorted(v) for k, v in result.items()}
 
 
-=======
->>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 # validate_animal
 def validate_animal(form, existing=None):
     f = {k: form.get(k, "").strip() for k in
@@ -182,17 +179,11 @@ def animal_new():
             flash(f"{form['animal_name']} was registered with Animal ID {form['animal_id']}." +
                   ("" if made else " QR image could not be created: install the 'qrcode' package."), "success")
             return redirect(safe_next(request.form.get("next"), url_for("animal_view", animal_id=form["animal_id"])))
-<<<<<<< HEAD
-    return render_template("animal_form.html", form=form, editing=False, species=SPECIES_CHOICES,
-                           today=date.today().isoformat(),
-                           breeds_by_species=get_breeds_by_species())
-=======
     phone_region, phone_value = phone_input_details(form.get("owner_mobile", ""), phone_region)
     return render_template("animal_form.html", form={**form, "owner_mobile": phone_value},
                            phone_region=phone_region, phone_countries=phone_country_choices(),
-                           phone_examples=phone_examples(),
+                           phone_examples=phone_examples(), breeds_by_species=get_breeds_by_species(),
                            species=SPECIES_CHOICES, editing=False, today=date.today().isoformat())
->>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 
 
 @app.route("/animals/<animal_id>")
@@ -242,16 +233,10 @@ def animal_edit(animal_id):
         phone_region, phone_value = phone_input_details(phone_value, phone_region)
     form["owner_mobile"] = phone_value
     form["photo_url"] = animal_photo_url(animal)
-<<<<<<< HEAD
-    return render_template("animal_form.html", form=form, editing=True, species=SPECIES_CHOICES,
-                           today=date.today().isoformat(),
-                           breeds_by_species=get_breeds_by_species())
-=======
     return render_template("animal_form.html", form=form, phone_region=phone_region,
                            phone_countries=phone_country_choices(), phone_examples=phone_examples(),
-                           editing=True,
+                           breeds_by_species=get_breeds_by_species(), editing=True,
                            species=SPECIES_CHOICES, today=date.today().isoformat())
->>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 
 
 @app.route("/animals/<animal_id>/photo", methods=["POST"])

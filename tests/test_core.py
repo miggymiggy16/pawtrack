@@ -119,12 +119,14 @@ class TestPages(unittest.TestCase):
             with self.subTest(path=path):
                 r = self.client.get(path, headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
-    def test_animal_form_offers_dog_breeds_and_custom_entry(self):
+    def test_animal_form_species_driven_breed_select(self):
         response = self.client.get('/animals/new', headers={'Authorization': AUTH})
-        self.assertIn(b'<datalist id="dog-breeds">', response.data)
-        self.assertIn(b'<option value="Golden Retriever">', response.data)
-        self.assertIn(b'<option value="Other">', response.data)
-        self.assertIn(b'type any breed directly', response.data)
+        self.assertIn(b'<select id="breed" name="breed"', response.data)
+        self.assertIn(b'data-current=', response.data)
+        self.assertIn(b'var BREEDS', response.data)
+        self.assertIn(b"'Labrador Retriever'", response.data)
+        self.assertIn(b"'Puspin'", response.data)
+        self.assertIn(b'window.pawtrackApplyBreeds', response.data)
         self.assertIn(b'id="owner_mobile_region"', response.data)
         self.assertIn(b'id="owner_mobile_code"', response.data)
     def test_all_analytics_reports_render(self):
