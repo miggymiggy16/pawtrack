@@ -1,11 +1,3 @@
-"""
-PawTrack - email and notification history
-=========================================
-send_email() talks to the SMTP server configured in .env. notify() sends and
-always writes a history row (Sent or Failed with the real error), so the
-history never lies. run_notification_check() emails owners whose current
-vaccination records need attention, once per (record, type, due date).
-"""
 import os
 import smtplib
 from email.message import EmailMessage
@@ -15,6 +7,7 @@ from ..storage import edit, get_settings, load, next_id
 from .vaccinations import all_vax_rows
 
 
+# mail_config
 def mail_config():
     cfg = {
         "server": os.getenv("MAIL_SERVER", "").strip(),
@@ -29,8 +22,8 @@ def mail_config():
     return cfg
 
 
+# send_email
 def send_email(to_addr, subject, body):
-    """Send one real email over SMTP. Returns (True, '') or (False, 'reason')."""
     cfg = mail_config()
     if not cfg["configured"]:
         return False, "Email is not configured. Fill in MAIL_* values in your .env file and restart PawTrack."
@@ -55,12 +48,12 @@ def send_email(to_addr, subject, body):
         return True, ""
     except smtplib.SMTPAuthenticationError:
         return False, "SMTP login failed. Use a Google App Password (not your normal Gmail password)."
-    except Exception as exc:                                   # network, DNS, TLS...
+    except Exception as exc:
         return False, f"{type(exc).__name__}: {exc}"
 
 
+# build_message
 def build_message(ntype, animal, vacc=None):
-    """Default subject + body for each notification type."""
     c = get_settings()["clinic"]
     owner = animal.get("owner_name") or "Pet Owner"
     sign = f"\n\nThank you,\n{c['name']}"
@@ -94,6 +87,7 @@ def build_message(ntype, animal, vacc=None):
             f"This is a test email from PawTrack.\n\nIf you can read this, your email settings work.{sign}")
 
 
+# log_notification
 def log_notification(animal, to_addr, ntype, purpose, message, ok, error, vacc=None, key="", by=""):
     with edit("notifications") as notes:
         notes.append({
@@ -108,16 +102,15 @@ def log_notification(animal, to_addr, ntype, purpose, message, ok, error, vacc=N
             "reminder_key": key, "sent_by": by})
 
 
+# notify
 def notify(animal, to_addr, ntype, purpose, subject, body, vacc=None, key="", by=""):
-    """Send + record. The history always tells the truth about success/failure."""
     ok, err = send_email(to_addr, subject, body)
     log_notification(animal, to_addr, ntype, purpose, body, ok, err, vacc, key, by)
     return ok, err
 
 
+# run_notification_check
 def run_notification_check(by="system"):
-    """Look at all CURRENT vaccination records and email owners who are eligible.
-    Each (record, type, due date) is emailed only once - duplicates are skipped."""
     summary = {"sent": 0, "failed": 0, "duplicate": 0, "no_email": 0, "checked": 0}
     type_for = {"Upcoming": "Upcoming Vaccination", "Due Today": "Due Today",
                 "Overdue": "Overdue Vaccination"}

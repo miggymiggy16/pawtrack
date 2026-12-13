@@ -15,7 +15,7 @@
       <label class="sr" for="qs">Animal ID or name</label>
       <input id="qs" name="q" placeholder="Find animal: PT-0001 or name" autocomplete="off">
     </form>
-    <a class="btn ghost" href="{{ url_for('animal_new') }}" data-modal-form data-modal-title="Register animal">{{ icon('plus') }}Register animal</a><a class="btn" href="{{ url_for('vaccination_new') }}" data-modal-form data-modal-title="Add vaccination">{{ icon('shield') }}Record vaccination</a>
+    <a class="btn" href="{{ url_for('vaccination_new') }}" data-modal-form data-modal-title="Add vaccination">{{ icon('shield') }}Record vaccination</a>
   </div>
 </div>
 {% if recent_animals %}<div class="sdb-quick"><span class="sdb-quick-l">Quick find:</span>{% for a in recent_animals %}<a class="sdb-chip" href="{{ url_for('animal_view', animal_id=a.animal_id) }}"><i>{{ (a.species or '?')[:1]|upper }}</i>{{ a.animal_name }}<i>{{ a.animal_id }}</i></a>{% endfor %}</div>{% endif %}

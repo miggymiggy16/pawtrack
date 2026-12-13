@@ -1,6 +1,3 @@
-"""
-PawTrack - inventory items and stock movements
-"""
 from datetime import date
 
 from flask import abort, flash, redirect, render_template, request, url_for
@@ -15,15 +12,13 @@ from ..services.inventory import add_transaction, enriched_inventory, inventory_
 from ..storage import edit, load, next_id
 
 
-# ----------------------------------------------------------------------------
-# ROUTES: INVENTORY
-# ----------------------------------------------------------------------------
+# validate_item
 def validate_item(form, editing=False):
     f = {k: form.get(k, "").strip() for k in
          ("item_name", "category", "description", "unit", "supplier", "expiration_date",
           "vaccine_type", "manufacturer", "batch_number")}
     errors = []
-    if f["category"] != "Vaccines":                  # vaccine-only details are kept just for vaccines
+    if f["category"] != "Vaccines":
         f["vaccine_type"] = f["manufacturer"] = f["batch_number"] = ""
     for key, label in (("vaccine_type", "Vaccine type"), ("manufacturer", "Manufacturer / brand"),
                        ("batch_number", "Batch / lot number")):
@@ -52,7 +47,6 @@ def validate_item(form, editing=False):
         except ValueError:
             errors.append(f"{label} must be a valid number.")
             f[key] = 0
-    # Unit cost is in PESOS (e.g. 150.00), never cents. Parsed with Decimal, stored with 2 decimals.
     try:
         cost = parse_money(form.get("unit_cost", "0") or "0")
         if cost < 0:
@@ -60,8 +54,7 @@ def validate_item(form, editing=False):
         f["unit_cost"] = float(cost)
     except ValueError:
         errors.append("Unit cost must be an amount in pesos with at most 2 decimals, for example 150.00.")
-        f["unit_cost"] = form.get("unit_cost", "")        # show what the user typed so they can fix it
-    # Selling price (POS). 0 / empty = not sold at the cashier. Cost is what the clinic paid; this is what the customer pays.
+        f["unit_cost"] = form.get("unit_cost", "")
     try:
         price = parse_money(form.get("selling_price", "0") or "0")
         if price < 0:
@@ -77,6 +70,7 @@ def validate_item(form, editing=False):
     return f, errors
 
 
+# get_item_or_404
 def get_item_or_404(item_id):
     item = next((i for i in load("inventory") if i["item_id"] == item_id), None)
     if not item:
@@ -86,6 +80,7 @@ def get_item_or_404(item_id):
 
 @app.route("/inventory")
 @permission_required("inventory.view")
+# inventory
 def inventory():
     args = {k: request.args.get(k, "").strip() for k in ("q", "category", "view")}
     items = enriched_inventory()
@@ -109,6 +104,7 @@ def inventory():
 
 @app.route("/inventory/new", methods=["GET", "POST"])
 @permission_required("inventory.manage")
+# inventory_new
 def inventory_new():
     form = {"quantity": 0, "min_stock": 5, "unit_cost": 0, "category": "Medicines"}
     if request.method == "POST":
@@ -137,6 +133,7 @@ def inventory_new():
 
 @app.route("/inventory/<item_id>")
 @permission_required("inventory.view")
+# inventory_view
 def inventory_view(item_id):
     item = next((i for i in enriched_inventory() if i["item_id"] == item_id), None)
     if not item:
@@ -148,6 +145,7 @@ def inventory_view(item_id):
 
 @app.route("/inventory/<item_id>/edit", methods=["GET", "POST"])
 @permission_required("inventory.manage")
+# inventory_edit
 def inventory_edit(item_id):
     item = get_item_or_404(item_id)
     form = dict(item)
@@ -164,9 +162,9 @@ def inventory_edit(item_id):
             old_image = item.get("image", "")
             with edit("inventory") as items:
                 for idx, it in enumerate(items):
-                    if it["item_id"] == item_id:        # quantity is NOT changed here
+                    if it["item_id"] == item_id:
                         new = {**it, **form, "last_updated": now_str()}
-                        if img:                          # replace the picture
+                        if img:
                             new["image"] = store_product_image(item_id, img, ext)
                         elif request.form.get("remove_image"):
                             new["image"] = ""
@@ -185,6 +183,7 @@ def inventory_edit(item_id):
 
 @app.route("/inventory/<item_id>/delete", methods=["POST"])
 @admin_required
+# inventory_delete
 def inventory_delete(item_id):
     item = get_item_or_404(item_id)
     with edit("inventory") as items:
@@ -197,7 +196,6 @@ def inventory_delete(item_id):
 @app.route("/inventory/<item_id>/stock", methods=["POST"])
 @permission_required("inventory.manage")
 def inventory_stock(item_id):
-    """Stock In / Stock Out / Adjustment. Records a transaction that matches the real change."""
     get_item_or_404(item_id)
     ttype = request.form.get("transaction_type", "")
     reason = request.form.get("reason", "").strip()
@@ -224,7 +222,7 @@ def inventory_stock(item_id):
                         after = before + amount
                     elif ttype == "Stock Out":
                         after = before - amount
-                    else:                                   # Adjustment: amount is the NEW total
+                    else:
                         after = amount
                     if after < 0:
                         result = ("error", f"Not enough stock. Only {before} {it['unit']} available.")
@@ -244,6 +242,7 @@ def inventory_stock(item_id):
 
 @app.route("/inventory/transactions")
 @permission_required("inventory.history")
+# inventory_transactions
 def inventory_transactions():
     args = {k: request.args.get(k, "").strip() for k in ("item", "type", "date_from", "date_to")}
     rows = []

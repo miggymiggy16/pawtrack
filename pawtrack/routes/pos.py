@@ -1,6 +1,3 @@
-"""
-PawTrack - point of sale screens and sales data
-"""
 import csv
 import io
 import secrets
@@ -19,8 +16,8 @@ from ..services.pos import (create_sale, filter_sales, pos_catalog,
 from ..storage import edit, get_settings, load, next_id
 
 
+# _page_links
 def _page_links(page, pages):
-    """Page numbers to show, with None for gaps."""
     if pages <= 1:
         return [1]
     wanted = {1, pages, page - 1, page, page + 1}
@@ -34,11 +31,12 @@ def _page_links(page, pages):
     return links
 
 
+# _sale_args
 def _sale_args():
     today = date.today()
     args = {k: request.args.get(k, "").strip() for k in ("date_from", "date_to", "cashier", "payment", "status", "q")}
     if "date_from" not in request.args:
-        args["date_from"] = (today - timedelta(days=29)).isoformat()      # default: last 30 days
+        args["date_from"] = (today - timedelta(days=29)).isoformat()
     if "date_to" not in request.args:
         args["date_to"] = today.isoformat()
     for k in ("date_from", "date_to"):
@@ -47,9 +45,9 @@ def _sale_args():
     return args
 
 
-# ---------- cashier: the POS screen ----------
 @app.route("/pos")
 @permission_required("pos.use")
+# pos_screen
 def pos_screen():
     me = current_user()
     mine = filter_sales({"date_from": date.today().isoformat(), "date_to": date.today().isoformat()},
@@ -62,8 +60,8 @@ def pos_screen():
 
 @app.route("/pos/checkout", methods=["POST"])
 @permission_required("pos.use")
+# pos_checkout
 def pos_checkout():
-    """Answers with JSON so the cashier's cart stays on screen when something is refused."""
     sale, err, dup = create_sale(request.form, current_user())
     if err:
         return jsonify(ok=False, error=err), 400
@@ -73,6 +71,7 @@ def pos_checkout():
 
 @app.route("/pos/sales")
 @permission_required("pos.use")
+# pos_my_sales
 def pos_my_sales():
     me = current_user()
     args = {k: request.args.get(k, "").strip() for k in ("date_from", "date_to", "q")}
@@ -88,27 +87,28 @@ def pos_my_sales():
 
 @app.route("/pos/receipt/<sale_id>")
 @login_required
+# sale_receipt
 def sale_receipt(sale_id):
     sale = next((s for s in load("pos_sales") if s["sale_id"] == sale_id), None)
     if not sale:
         abort(404)
     if can("pos.use"):
         if sale["cashier"] != current_user()["username"]:
-            abort(403)                                       # a cashier sees only their own receipts
+            abort(403)
     elif not can("pos.data"):
         abort(403)
     return render_template("receipt.html", s=sale, is_new=bool(request.args.get("new")) and can("pos.use"))
 
 
-# ---------- admin and staff: the sales data ----------
 @app.route("/sales")
 @permission_required("pos.data")
+# sales_list
 def sales_list():
     args = _sale_args()
     rows = filter_sales(args)
     cashiers = sorted({s["cashier"] for s in load("pos_sales")})
     payments = list(PAYMENT_METHODS)
-    for s in load("pos_sales"):            # keep any method used by older sales filterable
+    for s in load("pos_sales"):
         m = s.get("payment_method")
         if m and m not in payments:
             payments.append(m)
@@ -132,6 +132,7 @@ def sales_list():
 
 @app.route("/sales/export")
 @permission_required("pos.data")
+# sales_export
 def sales_export():
     args = _sale_args()
     rows = filter_sales(args)
@@ -150,12 +151,14 @@ def sales_export():
             s.get("reference", ""), f"{s['amount_tendered']:.2f}", f"{s['change']:.2f}",
             s.get("status", "Completed"))])
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    filename = f"PawTrack-sales-{stamp}.csv"
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="PawTrack-sales-{stamp}.csv"'})
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @app.route("/sales/<sale_id>/void", methods=["POST"])
 @permission_required("pos.manage")
+# sale_void
 def sale_void(sale_id):
     reason = request.form.get("reason", "").strip()[:100]
     if not reason:
@@ -164,4 +167,3 @@ def sale_void(sale_id):
         err = void_sale(sale_id, reason, current_user())
         flash(err or f"{sale_id} was voided and its products were returned to stock.", "error" if err else "success")
     return redirect(url_for("sale_receipt", sale_id=sale_id))
-

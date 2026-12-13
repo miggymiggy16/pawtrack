@@ -1,9 +1,3 @@
-"""PawTrack - detailed reports for Analytics cards.
-
-Each report is built from the saved records at request time; this module owns
-the report definitions and table/chart assembly. Data-gathering helpers live
-in services.analytics.
-"""
 from datetime import date
 from decimal import Decimal
 
@@ -17,34 +11,36 @@ from .inventory import enriched_inventory, inventory_counts
 from .vaccinations import all_vax_rows, animal_vax_info, vax_counts
 
 
-# Each Analytics card has a "View Report" link that opens one of these detailed reports.
 ANALYTICS_REPORTS = {
     "species": "Animals by Species", "ownership": "Animals by Ownership", "sex": "Animals by Sex",
     "breed": "Animals by Breed", "status": "Vaccination Status", "monitoring": "Vaccination Monitoring",
     "trends": "Vaccination Trends", "vaccines": "Most Administered Vaccines",
     "coverage-species": "Vaccination Coverage by Species", "coverage-ownership": "Vaccination Coverage by Ownership",
     "inventory-value": "Inventory Value by Category", "inventory-alerts": "Inventory Alerts",
-    "vaccine-stock": "Vaccine Stock", "sales": "Sales Report",
+    "vaccine-stock": "Vaccine Stock", "sales": "Sales Report", "top-items": "Top Items Sold",
+    "sales-monthly": "Monthly Sales",
 }
-ANALYTICS_OPEN_IN_REPORTS = {          # where the matching filterable / exportable report lives
+ANALYTICS_OPEN_IN_REPORTS = {
     "species": "population", "ownership": "population", "sex": "population", "breed": "population",
     "status": "vaccination", "monitoring": "vaccination", "trends": "vaccination", "vaccines": "vaccination",
     "coverage-species": "vaccination", "coverage-ownership": "vaccination",
     "inventory-value": "inventory", "inventory-alerts": "inventory", "vaccine-stock": "vaccine_stock",
-    "sales": "sales",
+    "sales": "sales", "top-items": "sales", "sales-monthly": "sales",
 }
 
 
+# share
 def share(n, total):
     return f"{round(n / total * 100, 1)}%" if total else "0%"
 
 
+# animal_link
 def animal_link(a):
     return {"text": a["animal_id"], "href": url_for("animal_view", animal_id=a["animal_id"])}
 
 
+# build_analytics_report
 def build_analytics_report(key):
-    """Detailed report for one Analytics card. Everything is counted from the saved records."""
     animals = sorted(load("animals"), key=lambda a: a["animal_id"])
     total = len(animals)
     info = {a["animal_id"]: animal_vax_info(a["animal_id"]) for a in animals}
@@ -56,6 +52,7 @@ def build_analytics_report(key):
     S = lambda label, value, tone="": rep_["summary"].append({"label": label, "value": value, "tone": tone})
     T = lambda title, headers, rows: rep_["tables"].append({"title": title, "headers": headers, "rows": rows})
 
+# group_report
     def group_report(field, label, chart_type, order=None):
         counts = tally(a[field] for a in animals)
         groups = list(counts)
@@ -120,7 +117,7 @@ def build_analytics_report(key):
         for v in recs:
             by_month.setdefault(v["date_administered"][:7], []).append(v)
         months = []
-        if by_month:                                           # include months with no vaccinations
+        if by_month:
             y, m = map(int, min(by_month).split("-")); ey, em = map(int, max(by_month).split("-"))
             while (y, m) <= (ey, em):
                 months.append(f"{y:04d}-{m:02d}")
@@ -190,9 +187,57 @@ def build_analytics_report(key):
         T("Sales records", ["Sale ID", "Date & Time", "Cashier", "Customer / Pet", "Items",
                             "Total", "Payment method", "Status"],
           [[s["sale_id"], s.get("datetime", "-"), s.get("cashier_name") or s.get("cashier") or "-",
-            s.get("customer_name") or "-", ", ".join(f"{ln['qty']} × {ln['name']}" for ln in s["items"]),
+            s.get("customer_name") or "-", ", ".join(f"{ln['qty']} \u00d7 {ln['name']}" for ln in s["items"]),
             money(s.get("total")), s.get("payment_method", "-"), s.get("status", "Completed")]
            for s in sales])
+    elif key == "sales-monthly":
+        dec = lambda v: Decimal(str(v or 0))
+        sales = load("pos_sales")
+        completed = [s for s in sales if s.get("status", "Completed") != "Voided"]
+        by_month = {}
+        for s in completed:
+            dt = s.get("datetime", "")[:7]
+            by_month[dt] = by_month.get(dt, Decimal("0")) + dec(s.get("total"))
+        months = sorted(by_month.keys())
+        vals = [float(by_month[m]) for m in months]
+        rep_["chart"] = {"type": "bar", "labels": months, "values": vals,
+                         "opts": {"label": "Revenue", "horizontal": False}}
+        total_rev = float(sum(vals))
+        S("Total sales", len(completed)); S("Total revenue", money(total_rev), "good")
+        S("Monthly average", money(total_rev / len(months)) if months else money(0))
+        if months:
+            best = max(range(len(months)), key=lambda i: vals[i])
+            S("Busiest month", f"{months[best]} ({money(vals[best])})")
+        rows = []
+        for m in months:
+            rows.append([m, money(float(by_month[m]))])
+        T("Monthly sales revenue", ["Month", "Revenue"], rows)
+        rep_["note"] = "Shows completed sales only; voided sales are excluded."
+    elif key == "top-items":
+        dec = lambda v: Decimal(str(v or 0))
+        sales = load("pos_sales")
+        by_item = {}
+        for s in sales:
+            for ln in s.get("items", []):
+                name = ln.get("name", "-")
+                d = by_item.setdefault(name, {"qty": 0, "rev": Decimal("0")})
+                d["qty"] += int(ln.get("qty", 0))
+                d["rev"] += dec(ln.get("total", 0) or 0)
+        total_items = sum(d["qty"] for d in by_item.values())
+        total_rev = float(sum(d["rev"] for d in by_item.values()))
+        ranked = sorted(by_item.items(), key=lambda kv: (-kv[1]["qty"], kv[0]))
+        rep_["chart"] = {"type": "bar", "labels": [n for n, _ in ranked[:8]],
+                         "values": [d["qty"] for _, d in ranked[:8]],
+                         "opts": {"label": "Qty sold", "horizontal": True}}
+        S("Total items sold", total_items); S("Total revenue", money(total_rev), "good")
+        S("Different items", len(by_item))
+        if ranked:
+            S("Top item", f"{ranked[0][0]} ({ranked[0][1]['qty']} sold)")
+        T("Items sold", ["Item", "Qty sold", "Revenue", "Share"],
+          [[name, d["qty"], money(float(d["rev"])),
+            f"{round(d['qty'] / total_items * 100, 1)}%" if total_items else "0%"]
+           for name, d in ranked])
+        rep_["note"] = "The chart shows the 8 top-selling items; the table lists all of them."
     elif key in ("inventory-value", "inventory-alerts", "vaccine-stock"):
         items = enriched_inventory()
         counts = inventory_counts(items)

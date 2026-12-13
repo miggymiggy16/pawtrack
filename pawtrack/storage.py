@@ -1,39 +1,19 @@
-"""
-PawTrack - storage layer
-========================
-The ONLY place that touches stored data. Every route and service reads/writes
-through load(), save() and edit().
-
-If DB_NAME is set in .env these calls go to MySQL (see pawtrack/mysql_store.py and
-schema.sql) - there is no other store. A lock inside this process serialises
-read-modify-write blocks; each save() is a single database transaction.
-
-DB_NAME must be set in .env and MySQL/MariaDB must be reachable; otherwise the
-app stops at startup with a readable message.
-"""
 import json
 import os
 import re
 import threading
 from contextlib import contextmanager
-
 from werkzeug.security import generate_password_hash
-
 from .config import (ANIMAL_PHOTO_DIR, DB_NAME, DEFAULT_FILES,
                      DEFAULT_SETTINGS, QR_DIR, UPLOAD_DIR)
 from .helpers import now_str
-
 lock = threading.RLock()
 _store = None
-
-
-# ---------------------------------------------------------------------------
-# MySQL (the only store)
-# ---------------------------------------------------------------------------
+# Storage layer
+# using_mysql
 def using_mysql():
     return _store is not None
-
-
+# init_mysql
 def init_mysql():
     """Connect to MySQL (called once at startup). Stops the app with a clear message if it cannot."""
     global _store
@@ -54,8 +34,7 @@ def init_mysql():
         _fatal_mysql(f"could not connect to MySQL/MariaDB at {host}:{port} (user '{user}', database '{database}'): {exc}")
     _store = store
     print(f"[PawTrack] Using MySQL database '{database}' on {host}.")
-
-
+# _fatal_mysql
 def _fatal_mysql(reason):
     print()
     print(f"[PawTrack] DATABASE ERROR: {reason}")
@@ -75,32 +54,27 @@ def _fatal_mysql(reason):
     print("  3. Start PawTrack again. If the database is empty but data/*.json exists,")
     print("     the old data is imported automatically on the first run.")
     raise SystemExit(1)
-
-
+# load
 def load(name):
     """Return the stored data for `name` (a fresh copy): a list of dicts, or a dict for settings."""
     with lock:
         return _store.load(name)
-
-
+# save
 def save(name, data):
     """MySQL: one transaction per save()."""
     with lock:
         _store.save(name, data)
-
-
 @contextmanager
+# edit
 def edit(name):
     """with edit('animals') as animals: ...  -> loads, lets you change, saves."""
     with lock:
         data = load(name)
         yield data
-        save(name, data)       # skipped automatically if an error is raised
-
-
+        save(name, data)
+# import_json_to_mysql
 def import_json_to_mysql():
     """One-time copy of existing data/*.json into EMPTY MySQL tables. Never overwrites.
-
     Kept only so older installs (which stored data in JSON files) keep working -
     fresh installs never need it.
     """
@@ -119,18 +93,13 @@ def import_json_to_mysql():
         if data:
             save(name, data)
             print(f"[PawTrack] Imported {legacy.name} into MySQL.")
-
-
-# ---------------------------------------------------------------------------
-# Settings and IDs
-# ---------------------------------------------------------------------------
+# get_settings
 def get_settings():
     s = load("settings")
     merged = {**DEFAULT_SETTINGS, **s}
     merged["clinic"] = {**DEFAULT_SETTINGS["clinic"], **s.get("clinic", {})}
     return merged
-
-
+# next_id
 def next_id(prefix, items, key, width=4):
     """PT-0001, VAC-0007 ... one more than the highest number in use."""
     top = 0
@@ -139,8 +108,7 @@ def next_id(prefix, items, key, width=4):
         if m:
             top = max(top, int(m.group(1)))
     return f"{prefix}-{top + 1:0{width}d}"
-
-
+# issue_animal_id
 def issue_animal_id():
     """Create the next unique Animal ID (PT-0001, PT-0002 ...).
     Call this INSIDE `with edit("animals") as animals:` so two registrations can
@@ -159,15 +127,10 @@ def issue_animal_id():
             n += 1
         st["animal_counter"] = n
     return f"PT-{n:04d}"
-
-
-# ---------------------------------------------------------------------------
-# Startup
-# ---------------------------------------------------------------------------
+# init_storage
 def init_storage():
     """Create folders, import any legacy JSON data, first-run accounts and sample data (once)."""
     from .services.seed import load_sample_data, seed_cashier, seed_images, seed_pos, seed_sample_photos, seed_staff
-
     QR_DIR.mkdir(parents=True, exist_ok=True)
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     ANIMAL_PHOTO_DIR.mkdir(parents=True, exist_ok=True)

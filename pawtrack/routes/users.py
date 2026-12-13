@@ -1,6 +1,3 @@
-"""
-PawTrack - user accounts
-"""
 from flask import abort, flash, redirect, render_template, request, url_for
 from werkzeug.security import generate_password_hash
 
@@ -12,19 +9,19 @@ from ..security import (ROLE_LABELS, admin_required, current_user,
 from ..storage import edit, load, next_id
 
 
-# ----------------------------------------------------------------------------
-# ROUTES: USERS & SETTINGS
-# ----------------------------------------------------------------------------
+# active_admins
 def active_admins(users, ignore_id=None):
     return [u for u in users if u["role"] == "admin" and u.get("active", True) and u["user_id"] != ignore_id]
 
 
 @app.route("/users")
 @admin_required
+# users
 def users():
     return render_template("users.html", rows=load("users"))
 
 
+# validate_user
 def validate_user(form, existing=None):
     f = {k: form.get(k, "").strip() for k in ("username", "full_name", "email", "role")}
     f["active"] = bool(form.get("active"))
@@ -47,11 +44,12 @@ def validate_user(form, existing=None):
 
 @app.route("/users/new", methods=["GET", "POST"])
 @admin_required
+# user_new
 def user_new():
     form = {"role": "staff", "active": True}
     if request.method == "POST":
         form, errors = validate_user(request.form)
-        if form["role"] == "admin":        # one Administrator account only
+        if form["role"] == "admin":
             errors.append("There is only one Administrator account. Choose Veterinary Staff or Cashier.")
         password = request.form.get("password", "")
         errors.extend(password_errors(password))
@@ -70,6 +68,7 @@ def user_new():
 
 @app.route("/users/<user_id>/edit", methods=["GET", "POST"])
 @admin_required
+# user_edit
 def user_edit(user_id):
     target = next((u for u in load("users") if u["user_id"] == user_id), None)
     if not target:
@@ -101,6 +100,7 @@ def user_edit(user_id):
 
 @app.route("/users/<user_id>/toggle", methods=["POST"])
 @admin_required
+# user_toggle
 def user_toggle(user_id):
     users_ = load("users")
     target = next((u for u in users_ if u["user_id"] == user_id), None)
@@ -122,6 +122,7 @@ def user_toggle(user_id):
 
 @app.route("/users/<user_id>/delete", methods=["POST"])
 @admin_required
+# user_delete
 def user_delete(user_id):
     users_ = load("users")
     target = next((u for u in users_ if u["user_id"] == user_id), None)
@@ -140,6 +141,7 @@ def user_delete(user_id):
 
 @app.route("/users/<user_id>/reset-password", methods=["POST"])
 @admin_required
+# user_reset_password
 def user_reset_password(user_id):
     password = request.form.get("new_password", "")
     problems = password_errors(password)
@@ -158,8 +160,8 @@ def user_reset_password(user_id):
 
 @app.route("/users/<user_id>/reset-face", methods=["POST"])
 @admin_required
+# user_reset_face
 def user_reset_face(user_id):
-    """Remove a user's face so an administrator can ask them to register again."""
     with edit("users") as us:
         target = next((u for u in us if u["user_id"] == user_id), None)
         if not target:

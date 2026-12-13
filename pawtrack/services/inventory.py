@@ -1,10 +1,3 @@
-"""
-PawTrack - inventory logic
-==========================
-Stock status, expiry status, enriched rows, audit transactions and the
-vaccine-stock adjustment that keeps inventory in step with vaccination
-records without ever deducting the same dose twice.
-"""
 from datetime import date
 from decimal import Decimal
 
@@ -13,6 +6,7 @@ from ..helpers import (fmt_date, item_image_url, item_value, now_str,
 from ..storage import edit, get_settings, load, lock, next_id
 
 
+# stock_status
 def stock_status(item):
     q = item["quantity"]
     if q <= 0:
@@ -20,6 +14,7 @@ def stock_status(item):
     return "Low Stock" if q <= item["min_stock"] else "In Stock"
 
 
+# expiry_status
 def expiry_status(item, warn_days=None):
     d = parse_date(item.get("expiration_date"))
     if not d:
@@ -30,6 +25,7 @@ def expiry_status(item, warn_days=None):
     return "Expiring Soon" if (d - date.today()).days <= warn_days else "Valid"
 
 
+# enriched_inventory
 def enriched_inventory():
     warn = get_settings()["expiry_warning_days"]
     out = []
@@ -43,6 +39,7 @@ def enriched_inventory():
     return out
 
 
+# inventory_counts
 def inventory_counts(items=None):
     items = items if items is not None else enriched_inventory()
     return {
@@ -55,8 +52,8 @@ def inventory_counts(items=None):
     }
 
 
+# add_transaction
 def add_transaction(item, ttype, qty_change, reason, before, after, user, **extra):
-    """Append one row to the stock history. `extra` carries links such as vaccination_id."""
     with edit("inventory_transactions") as tx:
         tx.append({"transaction_id": next_id("TXN", tx, "transaction_id", 5),
                    "item_id": item["item_id"], "item_name": item["item_name"],
@@ -65,17 +62,8 @@ def add_transaction(item, ttype, qty_change, reason, before, after, user, **extr
                    "reason": reason, "datetime": now_str(), "user": user, **extra})
 
 
+# adjust_vaccine_stock
 def adjust_vaccine_stock(old, new, vacc, user):
-    """Make vaccine stock match a vaccination record. Returns an error text, or None when it worked.
-
-    old / new are (inventory_item_id, quantity) pairs: what the record deducted BEFORE this
-    change and what it should deduct AFTER. Only the DIFFERENCE is applied, so saving,
-    reopening or re-saving the same record can never deduct the same dose twice:
-      same item, 1 -> 1      nothing happens
-      same item, 1 -> 3      2 more are deducted
-      item changed           the old item gets its doses back, the new item is deducted
-      record deleted/unlinked all doses go back to stock
-    Everything is checked first; if anything is wrong NO stock is changed at all."""
     need = {}
     if old[0] and old[1]:
         need[old[0]] = need.get(old[0], 0) - old[1]
@@ -89,7 +77,7 @@ def adjust_vaccine_stock(old, new, vacc, user):
     with lock:
         with edit("inventory") as items:
             by_id = {i["item_id"]: i for i in items}
-            for item_id, amount in need.items():          # 1) check everything first
+            for item_id, amount in need.items():
                 it = by_id.get(item_id)
                 if amount > 0:
                     if not it:
@@ -100,15 +88,15 @@ def adjust_vaccine_stock(old, new, vacc, user):
                         return f"{it['item_name']} expired on {fmt_date(it.get('expiration_date'))} and cannot be used."
                     if it["quantity"] < amount:
                         return f"Not enough stock. {it['item_name']} has only {it['quantity']} {it['unit']} available."
-            for item_id, amount in need.items():          # 2) then change the stock
+            for item_id, amount in need.items():
                 it = by_id.get(item_id)
                 if not it:
-                    continue                              # item was deleted: nothing to return to
+                    continue
                 before = it["quantity"]
                 after = before - amount
                 it["quantity"], it["last_updated"] = after, now_str()
                 moves.append((dict(it), amount, before, after))
-    for it, amount, before, after in moves:               # 3) write the audit rows
+    for it, amount, before, after in moves:
         if amount > 0:
             reason = f"Correction of {label}: more used" if old[0] == it["item_id"] else f"Vaccination {label}"
             add_transaction(it, "Stock Out", amount, reason, before, after, user,

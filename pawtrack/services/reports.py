@@ -1,10 +1,3 @@
-"""
-PawTrack - report building
-==========================
-The filterable/exportable reports shown under Reports: population,
-vaccination, overdue, upcoming, inventory, vaccine stock and sales. The same
-structure is rendered on screen, exported as CSV and printed as PDF.
-"""
 import io
 from decimal import Decimal
 from pathlib import Path
@@ -24,8 +17,7 @@ REPORTS = {
     "overdue": "Overdue Vaccination", "upcoming": "Upcoming Vaccination", "inventory": "Inventory",
     "vaccine_stock": "Vaccine Stock", "sales": "Sales",
 }
-# Reports are shown in four groups on the Reports page.
-REPORT_GROUPS = [          # (tab title, icon, report kinds) - shown as the big tabs on the Reports page
+REPORT_GROUPS = [
     ("Vaccination Reports", "syringe", ["vaccination", "overdue", "upcoming"]),
     ("Animal Reports", "paw", ["population"]),
     ("Inventory Reports", "box", ["inventory", "vaccine_stock"]),
@@ -49,6 +41,7 @@ REPORT_FILTERS = {
 }
 
 
+# animal_matches
 def animal_matches(a, args):
     return ((not args.get("species") or a["species"] == args["species"])
             and (not args.get("breed") or args["breed"].lower() in a["breed"].lower())
@@ -56,8 +49,8 @@ def animal_matches(a, args):
             and (not args.get("ownership") or a["ownership_status"] == args["ownership"]))
 
 
+# summary_icon
 def summary_icon(label):
-    """Icon name for a summary card on the Reports page, chosen from its label."""
     l = label.lower()
     for words, name in ((("overdue", "expired", "out of stock", "voided"), "alert"), (("due today", "near", "expiring"), "calclock"),
                         (("completed",), "check"), (("upcoming", "earliest"), "clock"), (("low stock",), "alertc"),
@@ -68,8 +61,8 @@ def summary_icon(label):
     return "file"
 
 
+# build_report
 def build_report(kind, args):
-    """Return {'title', 'sections': [{'title','headers','rows'}]} for screen, CSV and PDF."""
     sections = []
     if kind == "population":
         animals = [a for a in load("animals") if animal_matches(a, args)
@@ -89,8 +82,8 @@ def build_report(kind, args):
                                    "search": " ".join([a["animal_id"], a["animal_name"], a["species"], a["breed"],
                                                        a["owner_name"] or ""]).lower()} for a in animals],
                          "headers": ["Animal ID", "Name", "Species", "Breed", "Sex", "Age", "Ownership", "Owner", "Registered"],
-                         "rows": [[a["animal_id"], a["animal_name"], a["species"], a["breed"], a["sex"], a["age"],
-                                   a["ownership_status"], a["owner_name"] or "-", a["registration_date"]]
+                         "rows": [[a["animal_id"], a["animal_name"], a["species"], a["breed"], a["sex"],
+                                   a["age"], a["ownership_status"], a["owner_name"] or "-", a["registration_date"]]
                                   for a in animals]})
     elif kind in ("vaccination", "overdue", "upcoming"):
         rows = []
@@ -163,7 +156,7 @@ def build_report(kind, args):
         sections.append({"title": "Vaccine Stock Items", "headers": head, "rows": [row(i) for i in items], "primary": True,
                          "meta": [{"href": url_for("inventory_view", item_id=i["item_id"]),
                                    "search": " ".join([i["item_name"], i.get("manufacturer") or "", i.get("batch_number") or ""]).lower()}
-                                  for i in items]})
+                                   for i in items]})
         sections.append({"title": "Low-stock and out-of-stock vaccines", "headers": head, "rows": [row(i) for i in low]})
         sections.append({"title": "Expired vaccines", "headers": head, "rows": [row(i) for i in expired]})
         sections.append({"title": "Near-expiration vaccines", "headers": head, "rows": [row(i) for i in soon]})
@@ -194,7 +187,7 @@ def build_report(kind, args):
         dec = lambda v: Decimal(str(v or 0))
         revenue = float(sum(dec(s.get("total")) for s in completed))
         units = sum(int(ln["qty"]) for s in completed for ln in s["items"])
-        lines = lambda s: ", ".join(f"{ln['qty']} × {ln['name']}" for ln in s["items"])
+        lines = lambda s: ", ".join(f"{ln['qty']} \u00d7 {ln['name']}" for ln in s["items"])
         summary = [("Total Sales", len(sales), ""), ("Total Revenue", money(revenue), "good"),
                    ("Items Sold", units, ""), ("Voided", len(voided), "bad" if voided else "")]
         sections.append({"title": "Summary", "headers": ["Measure", "Value"], "rows": [
@@ -206,7 +199,7 @@ def build_report(kind, args):
                                    "search": " ".join([s["sale_id"], s.get("customer_name", ""),
                                                        s.get("animal_name", ""), s.get("cashier", ""),
                                                        s.get("payment_method", ""), lines(s)]).lower()}
-                                  for s in sales],
+                                   for s in sales],
                          "headers": ["Sale ID", "Date & Time", "Cashier", "Customer / Pet", "Items",
                                      "Subtotal", "Discount", "Total", "Payment Method", "Status"],
                          "rows": [[s["sale_id"], s.get("datetime", "-"),
@@ -238,7 +231,7 @@ def build_report(kind, args):
                 d["v"] += dec(ln.get("line_total"))
         sections.append({"title": "Top items sold", "headers": ["Item", "Quantity", "Revenue"],
                          "rows": [[k, v["q"], money(float(v["v"]))]
-                                  for k, v in sorted(by_item.items(), key=lambda kv: -kv[1]["q"])]})
+                                   for k, v in sorted(by_item.items(), key=lambda kv: -kv[1]["q"])]})
     else:
         items = [i for i in enriched_inventory()
                  if (not args.get("category") or i["category"] == args["category"])
@@ -265,9 +258,8 @@ def build_report(kind, args):
             "summary": [{"label": a, "value": b, "tone": c, "icon": summary_icon(a)} for a, b, c in summary]}
 
 
+# pdf_fonts
 def pdf_fonts():
-    """Register a font that can draw the peso sign. Returns (regular, bold, peso_ok).
-    The built-in PDF fonts have no peso symbol, so without this it prints as a blank box."""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     pairs = [(BASE_DIR / "static/fonts/DejaVuSans.ttf", BASE_DIR / "static/fonts/DejaVuSans-Bold.ttf"),
@@ -285,6 +277,7 @@ def pdf_fonts():
     return "Helvetica", "Helvetica-Bold", False
 
 
+# pdf_report
 def pdf_report(report, filters, filename):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape

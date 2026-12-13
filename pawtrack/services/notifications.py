@@ -1,11 +1,3 @@
-"""
-PawTrack - in-app notification feed
-===================================
-The feed is CALCULATED from the real vaccination schedule, the inventory and
-the email history every time it is needed, so it can never drift from the data
-and a repeated check can never create duplicates. Only "which keys did this
-user read" is stored; reading never touches a vaccination.
-"""
 from datetime import date, datetime, timedelta
 
 from flask import g, url_for
@@ -21,11 +13,11 @@ NOTE_GROUPS = [("overdue", "Overdue vaccinations"), ("due-today", "Due today"),
                ("email", "Email history")]
 NOTE_CATS = {"all": "All", "unread": "Unread", "vaccination": "Vaccination",
              "inventory": "Inventory", "email": "Email"}
-EMAIL_ALL_LIMIT = 8        # the "All" view only previews the newest email entries
+EMAIL_ALL_LIMIT = 8
 
 
+# relative_when
 def relative_when(value):
-    """'Today', '2 days ago', '3 hours ago' for a date or a 'YYYY-MM-DD HH:MM:SS' string."""
     if value is None or value == "":
         return ""
     now = datetime.now()
@@ -50,13 +42,12 @@ def relative_when(value):
     return "Yesterday" if days == 1 else f"{days} days ago" if days < 30 else dt.strftime("%b %d, %Y")
 
 
+# notification_feed
 def notification_feed():
-    """Every current notification as a dict, most urgent first inside each group."""
     if "note_feed" in g:
         return g.note_feed
     today, items = date.today(), []
     reminder = int(get_settings()["reminder_days"])
-    # 1) vaccinations that need attention (only the CURRENT record of each vaccine)
     for r in all_vax_rows():
         if not r["is_current"] or r["status"] not in ("Overdue", "Due Today", "Upcoming"):
             continue
@@ -80,7 +71,6 @@ def notification_feed():
                       "meta": f"{r['animal_id']} · {relative_when(when)}", "sort": (due.isoformat(), r["animal_id"]),
                       "url": url_for("animal_view", animal_id=r["animal_id"], _anchor="history"),
                       "trackable": True, "animal": f"{name} {r['animal_id']}".lower()})
-    # 2) inventory alerts (one card per item and condition)
     last_tx = {}
     for t in load("inventory_transactions"):
         if t.get("item_id") and t.get("datetime", "") > last_tx.get(t["item_id"], ""):
@@ -105,7 +95,6 @@ def notification_feed():
                           "meta": f"{i['item_id']} · {i.get('category', '')}" + (f" · {relative_when(when)}" if when else ""),
                           "sort": (0 if sev == "bad" else 1, i["item_name"].lower()),
                           "url": url_for("inventory_view", item_id=i["item_id"]), "trackable": True, "animal": ""})
-    # 3) email history (newest first). Failed attempts are alerts; sent ones are plain history.
     for n in sorted(load("notifications"), key=lambda n: n.get("datetime", ""), reverse=True):
         failed = n.get("status") == "Failed"
         who = n.get("animal_name") if n.get("animal_id") else "PawTrack"
@@ -113,7 +102,7 @@ def notification_feed():
                       "severity": "bad" if failed else "ok", "icon": "alertc" if failed else "mail",
                       "title": f"{who} — {n['type']}" + (" (not sent)" if failed else ""),
                       "message": (n.get("error") or "The email could not be sent.") if failed
-                                 else f"Email sent to {n.get('email') or 'the owner'}.",
+                                  else f"Email sent to {n.get('email') or 'the owner'}.",
                       "meta": f"{n.get('animal_id') or n.get('purpose', '')} · {relative_when(n.get('datetime'))}".strip(" ·"),
                       "sort": "", "raw": n, "body": n.get("message", ""), "trackable": failed,
                       "url": url_for("animal_view", animal_id=n["animal_id"]) if n.get("animal_id") else "",
@@ -127,18 +116,20 @@ def notification_feed():
     return items
 
 
+# unread_notification_count
 def unread_notification_count():
     try:
         return sum(1 for x in notification_feed() if x["unread"]) if current_user() else 0
-    except Exception:                       # the badge must never break a page
+    except Exception:
         return 0
 
 
+# mark_notifications_read
 def mark_notifications_read(keys):
     uid = str(current_user()["user_id"])
     live = {x["key"] for x in notification_feed() if x["trackable"]}
     with edit("notification_reads") as reads:
-        mine = {k: v for k, v in reads.get(uid, {}).items() if k in live}   # forget keys that no longer exist
+        mine = {k: v for k, v in reads.get(uid, {}).items() if k in live}
         for k in keys:
             if k in live:
                 mine.setdefault(k, now_str())
@@ -146,6 +137,7 @@ def mark_notifications_read(keys):
     g.pop("note_feed", None)
 
 
+# register_notification_globals
 def register_notification_globals(app):
     app.jinja_env.globals["unread_count"] = unread_notification_count
     app.jinja_env.globals["notification_feed"] = notification_feed

@@ -1,6 +1,3 @@
-"""
-PawTrack - animal registration, profiles and photos
-"""
 import re
 import secrets
 from datetime import date
@@ -19,20 +16,18 @@ from ..services.qr import make_qr, qr_path
 from ..services.vaccinations import animal_vax_info
 from ..storage import edit, issue_animal_id, load, lock
 
-# ---------- animals ----------
-BREED_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")   # letters, spaces, dot, hyphen, apostrophe
-NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")    # letters + spaces for personal names
-AGE_RE = re.compile(r"^\d{1,2}(?:\.\d)?$")           # number only, at most 2 digits (e.g. 2 or 12.5)
-MOBILE_RE = re.compile(r"^09\d{9}$")               # 11 digits, starts with 09 (e.g. 09171234567)
+BREED_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
+NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
+AGE_RE = re.compile(r"^\d{1,2}(?:\.\d)?$")
+MOBILE_RE = re.compile(r"^09\d{9}$")
 
 
+# validate_animal
 def validate_animal(form, existing=None):
     f = {k: form.get(k, "").strip() for k in
          ("animal_name", "species", "breed", "sex", "age", "color", "description",
           "ownership_status", "owner_name", "owner_mobile", "owner_email", "registration_date")}
     errors = []
-    # The Animal ID is never read from the form. New animals get one from
-    # issue_animal_id(); existing animals always keep the ID they already have.
     if existing:
         f["animal_id"] = existing["animal_id"]
     if not f["animal_name"]:
@@ -58,7 +53,7 @@ def validate_animal(form, existing=None):
             errors.append("Owner email is required for owned animals.")
         elif not valid_email(f["owner_email"]):
             errors.append("Owner email is not a valid email address.")
-    if f["ownership_status"] == "Stray":          # strays have no owner to store
+    if f["ownership_status"] == "Stray":
         f["owner_name"] = f["owner_mobile"] = f["owner_email"] = ""
     if not f["registration_date"]:
         f["registration_date"] = date.today().isoformat()
@@ -71,6 +66,7 @@ def validate_animal(form, existing=None):
     return f, errors
 
 
+# get_animal_or_404
 def get_animal_or_404(animal_id):
     animal = next((a for a in load("animals") if a["animal_id"] == animal_id), None)
     if not animal:
@@ -83,19 +79,20 @@ ANIMALS_PER_PAGE = 12
 
 @app.route("/animals/cancel-register")
 @permission_required("animals.create")
+# animal_cancel_register
 def animal_cancel_register():
-    """Cancel registration and return to the animals list."""
     flash("Registration cancelled.", "info")
     return redirect(url_for("animals_list"))
 
 
 @app.route("/animals")
 @permission_required("animals.view")
+# animals_list
 def animals_list():
     args = {k: request.args.get(k, "").strip() for k in
             ("q", "species", "status", "ownership")}
     all_animals = load("animals")
-    matches = []                       # every animal that passes the filters except the Owned/Stray tab
+    matches = []
     for a in all_animals:
         info = animal_vax_info(a["animal_id"])
         st = info["status"]
@@ -128,7 +125,8 @@ def animals_list():
         selected = shown[0]["animal_id"] if shown else ""
     species = sorted({a["species"] for a in all_animals} | set(SPECIES_CHOICES))
 
-    def link(**over):              # URL for this page that keeps the current filters, minus empty values
+# link
+    def link(**over):
         q = {k: v for k, v in {**args, **over}.items() if v not in ("", None)}
         return url_for("animals_list", **q)
     return render_template("animals.html", link=link, rows=shown, args=args, species=species, total=len(all_animals),
@@ -138,6 +136,7 @@ def animals_list():
 
 @app.route("/animals/new", methods=["GET", "POST"])
 @permission_required("animals.create")
+# animal_new
 def animal_new():
     form = {"ownership_status": "Owned", "registration_date": date.today().isoformat()}
     if request.method == "POST":
@@ -150,7 +149,7 @@ def animal_new():
                 flash(e, "error")
         else:
             form.update({"qr_token": secrets.token_urlsafe(8), "created_at": now_str(), "created_by": current_user()["username"]})
-            with edit("animals") as items:                 # lock held: ID + save are one step
+            with edit("animals") as items:
                 form["animal_id"] = issue_animal_id()
                 if img:
                     form["photo"] = store_animal_photo(form["animal_id"], img, ext)
@@ -165,6 +164,7 @@ def animal_new():
 
 @app.route("/animals/<animal_id>")
 @permission_required("animals.view")
+# animal_view
 def animal_view(animal_id):
     animal = get_animal_or_404(animal_id)
     return render_template("animal_profile.html", a=animal, info=animal_vax_info(animal_id))
@@ -172,6 +172,7 @@ def animal_view(animal_id):
 
 @app.route("/animals/<animal_id>/edit", methods=["GET", "POST"])
 @permission_required("animals.edit")
+# animal_edit
 def animal_edit(animal_id):
     animal = get_animal_or_404(animal_id)
     form = dict(animal)
@@ -187,9 +188,9 @@ def animal_edit(animal_id):
             old_photo, kept = animal.get("photo", ""), animal.get("photo", "")
             with edit("animals") as items:
                 for i, it in enumerate(items):
-                    if it["animal_id"] == animal_id:           # Animal ID and vaccinations are untouched
+                    if it["animal_id"] == animal_id:
                         new = {**it, **form}
-                        if img:                                  # replace the photo
+                        if img:
                             new["photo"] = store_animal_photo(animal_id, img, ext)
                         elif request.form.get("remove_photo"):
                             new["photo"] = ""
@@ -206,8 +207,8 @@ def animal_edit(animal_id):
 
 @app.route("/animals/<animal_id>/photo", methods=["POST"])
 @permission_required("animals.edit")
+# animal_photo
 def animal_photo(animal_id):
-    """Quick photo upload from the profile or list page (no need to open the full edit form)."""
     animal = get_animal_or_404(animal_id)
     back = safe_next(request.form.get("next"), default=url_for("animal_view", animal_id=animal_id))
     img, ext, err = read_product_image(request.files.get("photo"), "Animal photo")
@@ -230,6 +231,7 @@ def animal_photo(animal_id):
 
 @app.route("/animals/<animal_id>/delete", methods=["POST"])
 @admin_required
+# animal_delete
 def animal_delete(animal_id):
     animal = get_animal_or_404(animal_id)
     returned = 0
@@ -240,7 +242,7 @@ def animal_delete(animal_id):
                 returned += old[1]
         with edit("animals") as items:
             items[:] = [a for a in items if a["animal_id"] != animal_id]
-        with edit("vaccinations") as vs:                 # remove its vaccinations too
+        with edit("vaccinations") as vs:
             vs[:] = [v for v in vs if v["animal_id"] != animal_id]
     if qr_path(animal_id).exists():
         qr_path(animal_id).unlink()

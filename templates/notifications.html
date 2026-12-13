@@ -7,8 +7,12 @@
   <div><h1>Notifications{% if counts.unread %} <span class="nt-count" aria-label="{{ counts.unread }} unread">{{ counts.unread }}</span>{% endif %}</h1>
     <p>Important vaccination, inventory and email updates.</p></div>
   <div class="nt-head-actions">
-    {% if user.role == 'admin' %}<form method="post" action="{{ url_for('notification_check') }}">{{ csrf() }}<input type="hidden" name="back" value="{{ back }}"><button class="btn ghost" type="submit" title="Email owners whose reminders are due (each reminder is sent only once)">Run reminder check</button></form>{% endif %}
-    <form method="post" action="{{ url_for('notification_read_all') }}">{{ csrf() }}<input type="hidden" name="back" value="{{ back }}"><button class="btn nt-readall" type="submit" aria-label="Mark all as read" title="Mark all as read" {{ 'disabled' if not counts.unread }}>{{ icon('checks') }}<span>Mark all as read</span></button></form>
+    {% if user.role == 'admin' %}
+    <form method="post" action="{{ url_for('notification_check') }}">{{ csrf() }}<input type="hidden" name="back" value="{{ back }}"><button class="btn ghost" type="submit" title="Email owners whose reminders are due (each reminder is sent only once)">Run reminder check</button></form>
+    {% endif %}
+    {% if counts.unread %}
+    <form method="post" action="{{ url_for('notification_read_all') }}">{{ csrf() }}<input type="hidden" name="back" value="{{ back }}"><button class="btn nt-readall" type="submit" aria-label="Mark all as read" title="Mark all as read">{{ icon('checks') }}<span>Mark all as read</span></button></form>
+    {% endif %}
   </div>
 </div>
 
@@ -33,14 +37,24 @@
     <div class="field"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>{% for s in ['Sent','Failed'] %}<option {{ 'selected' if args.status==s }}>{{ s }}</option>{% endfor %}</select></div>
     <div class="field"><label for="animal">Animal</label><input id="animal" name="animal" value="{{ args.animal }}" placeholder="Name or ID"></div>
     <div class="actions"><button class="btn" type="submit">Filter</button><a class="btn ghost" href="{{ url_for('notifications', cat='email') }}">Clear</a></div></form>
-</details>
+  </details>
 {% endif %}
 
+{% set total_unread = 0 %}
 {% for grp in groups %}
+{% set unread_count = 0 %}
+{% for x in grp['items'] %}
+  {% if x.unread %}
+    {% set unread_count = unread_count + 1 %}
+    {% set total_unread = total_unread + 1 %}
+  {% endif %}
+{% endfor %}
+{% if unread_count > 0 %}
 <section class="nt-group" aria-labelledby="g-{{ grp.id }}">
-  <h2 id="g-{{ grp.id }}">{{ grp.label }} <span class="nt-group-n">{{ grp['items']|length }}</span></h2>
+  <h2 id="g-{{ grp.id }}">{{ grp.label }} <span class="nt-group-n">{{ unread_count }}</span></h2>
   <ul class="nt-list">
   {% for x in grp['items'] %}
+    {% if x.unread %}
     <li class="nt-card sev-{{ x.severity }} {{ 'unread' if x.unread else 'read' }}">
       <span class="nt-ico">{{ icon(x.icon) }}</span>
       <div class="nt-body">
@@ -55,11 +69,14 @@
       </div>
       {% if x.trackable %}<span class="nt-dot" role="img" aria-label="{{ 'Unread' if x.unread else 'Read' }}" title="{{ 'Unread' if x.unread else 'Read' }}"></span>{% endif %}
     </li>
+    {% endif %}
   {% endfor %}
   </ul>
   {% if grp.id == 'email' and hidden_email %}<p class="nt-more"><a href="{{ url_for('notifications', cat='email') }}">Show {{ hidden_email }} older email entries</a></p>{% endif %}
 </section>
-{% else %}
-<p class="card empty">{% if cat == 'unread' %}You're all caught up. Nothing unread.{% elif email_filtered %}No email history matches these filters.{% else %}No notifications here yet.{% endif %}</p>
+{% endif %}
 {% endfor %}
+{% if groups|length == 0 or total_unread == 0 %}
+<p class="card empty">{% if cat == 'unread' %}You're all caught up. Nothing unread.{% elif email_filtered %}No email history matches these filters.{% else %}No notifications here yet.{% endif %}</p>
+{% endif %}
 {% endblock %}

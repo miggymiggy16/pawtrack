@@ -23,11 +23,15 @@
   var catEl = document.getElementById('ivModalCat');
   var pillsEl = document.getElementById('ivModalPills');
   var factsEl = document.getElementById('ivModalFacts');
+  var editStockBtn = document.getElementById('ivModalEditStock');
   var deleteBtn = document.getElementById('ivModalDelete');
   var currentItem = null;
 
   function open(data) {
     currentItem = data;
+    if (editStockBtn) {
+      editStockBtn.href = '/inventory/' + encodeURIComponent(data.id);
+    }
     photo.innerHTML = data.image
       ? '<img src="' + data.image + '" alt="' + data.name + '">'
       : '<span class="iv-ph-none">&#128230;</span>';

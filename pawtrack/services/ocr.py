@@ -1,8 +1,3 @@
-"""PawTrack - ID scanning with Tesseract OCR.
-
-Extracts personal fields from an uploaded government ID and detects the face
-on the ID so it can be matched with a live capture by id_face.match_faces.
-"""
 import io
 import os
 import re
@@ -15,15 +10,15 @@ from PIL import Image
 from ..config import ID_TYPES
 from .id_face import detect_face_on_id
 
-_ocr_engine = None          # Tesseract (fallback)
+_ocr_engine = None
 _ocr_error = None
-_rapid_engine = None        # RapidOCR / PP-OCRv6 (primary)
+_rapid_engine = None
 _rapid_error = None
 _ocr_lock = threading.Lock()
 
 
+# _silence_fd
 def _silence_fd(func, *args, **kwargs):
-    """Run func while suppressing OS-level stdout/stderr (C-level prints)."""
     import os
     devnull = open(os.devnull, "w")
     old_out = os.dup(1)
@@ -39,8 +34,9 @@ def _silence_fd(func, *args, **kwargs):
         os.close(old_err)
         devnull.close()
 
+
+# _load_rapid
 def _load_rapid():
-    """Load RapidOCR (ONNXRuntime, PP-OCRv6). Fully local; no ID data leaves the PC."""
     global _rapid_engine, _rapid_error
     if _rapid_engine is not None:
         return _rapid_engine
@@ -50,7 +46,7 @@ def _load_rapid():
                 from rapidocr import RapidOCR
                 try:
                     from loguru import logger
-                    logger.disable("rapidocr")        # keep the app console quiet
+                    logger.disable("rapidocr")
                 except Exception:
                     pass
                 _rapid_engine = RapidOCR()
@@ -59,8 +55,8 @@ def _load_rapid():
         return _rapid_engine
 
 
+# _load_ocr
 def _load_ocr():
-    """Configure and return pytesseract (fallback when RapidOCR is unavailable)."""
     global _ocr_engine, _ocr_error
     if _ocr_engine is not None:
         return _ocr_engine
@@ -69,7 +65,6 @@ def _load_ocr():
             return _ocr_engine
         try:
             import pytesseract
-            # Tesseract is installed on Windows but may not be on PATH.
             candidates = [
                 os.getenv("TESSERACT_CMD", ""),
                 r"C:\Program Files\Tesseract-OCR\tesseract.exe",
@@ -79,7 +74,6 @@ def _load_ocr():
                 if exe and os.path.exists(exe):
                     pytesseract.pytesseract.tesseract_cmd = exe
                     break
-            # Verify Tesseract actually runs.
             pytesseract.get_tesseract_version()
         except Exception as exc:
             _ocr_error = str(exc)
@@ -89,6 +83,7 @@ def _load_ocr():
         return _ocr_engine
 
 
+# ocr_status
 def ocr_status():
     if _rapid_engine is not None:
         return "ready (rapidocr)"
@@ -97,9 +92,9 @@ def ocr_status():
     return "error" if (_rapid_error or _ocr_error) else "idle"
 
 
+# _decode_image
 def _decode_image(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    # Keep memory/CPU reasonable: cap the longest side.
     max_side = 1280
     w, h = img.size
     if max(w, h) > max_side:
@@ -108,13 +103,8 @@ def _decode_image(image_bytes):
     return img
 
 
+# _high_confidence_text
 def _high_confidence_text(boxes, min_conf=0.55):
-    """Rebuild clean lines from Tesseract words it is sure about.
-
-    Low-confidence words are where the stray symbols and phantom letters come
-    from. Putting these lines first lets the field parser prefer clean values,
-    while the original text stays in the result as a fallback for faint print.
-    """
     words = []
     for box, text, conf in boxes:
         if conf < min_conf or not re.search(r"[A-Za-z0-9]", text):
@@ -135,8 +125,8 @@ def _high_confidence_text(boxes, min_conf=0.55):
     return "\n".join(lines)
 
 
+# _run_rapid_ocr
 def _run_rapid_ocr(engine, image_bytes):
-    """RapidOCR pass -> (text, boxes) in the same shape as the Tesseract pass."""
     img = _decode_image(image_bytes)
     result = engine(np.array(img))
     texts_raw = getattr(result, "txts", None)
@@ -161,8 +151,8 @@ def _run_rapid_ocr(engine, image_bytes):
     return "\n".join(str(t).strip() for t in texts if str(t).strip()), boxes
 
 
+# run_ocr
 def run_ocr(image_bytes):
-    """Return (full_text, boxes). RapidOCR first, Tesseract only if it fails."""
     global _rapid_error
     try:
         engine = _load_rapid()
@@ -173,12 +163,10 @@ def run_ocr(image_bytes):
     return _run_tesseract_ocr(image_bytes)
 
 
+# _run_tesseract_ocr
 def _run_tesseract_ocr(image_bytes):
-    """Tesseract fallback with the original multi-pass cleanup."""
     engine = _load_ocr()
     img = _decode_image(image_bytes)
-    # Preprocess: grayscale + autocontrast + upscale helps Tesseract read
-    # low-contrast text (e.g. red numbers on a busy ID background).
     from PIL import ImageOps
     proc = ImageOps.autocontrast(ImageOps.grayscale(img), cutoff=1)
     proc = proc.resize((proc.width * 2, proc.height * 2))
@@ -203,8 +191,6 @@ def _run_tesseract_ocr(image_bytes):
         box = [(left, top), (left + w, top), (left + w, top + h), (left, top + h)]
         lines.append(text)
         boxes.append((box, text, conf / 100.0 if conf >= 0 else 0.0))
-    # Prefer line-based text from Tesseract so date/label parsing works.
-    # Fall back to joining words if image_to_string is unavailable.
     try:
         clean = engine.image_to_string(img, lang="eng")
     except Exception:
@@ -215,8 +201,8 @@ def _run_tesseract_ocr(image_bytes):
         enhanced = engine.image_to_string(proc, lang="eng", config="--psm 6")
     except Exception:
         enhanced = ""
-    # A photographed ID is rarely perfectly straight. Try small rotations and
-    # sparse text, then put the pass with the most recognisable fields first.
+
+# _score
     def _score(text):
         points = 0
         if MONTH_DATE_RE.search(text) or ISO_DATE_RE.search(text) or DATE_RE.search(text):
@@ -242,8 +228,6 @@ def _run_tesseract_ocr(image_bytes):
             pass
     best = max(variants, key=_score) if variants else ""
 
-    # Merge passes: high-confidence words first (fewest stray characters), then
-    # the best rotated/sparse pass, then readable and enhanced text as fallback.
     confident = _high_confidence_text(boxes)
     full = (((confident + "\n") if confident else "") + (best + "\n" if best else "")
             + (clean or "") + "\n" + (enhanced or ""))
@@ -260,14 +244,13 @@ ID_NUMBER_RE = re.compile(r"\b([A-Z0-9][A-Z0-9\-]{4,}[A-Z0-9])\b")
 PHILSYS_NUMBER_RE = re.compile(r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b")
 PHILID_CARD_RE = re.compile(r"\b\d{4}[- ]?\d{4}[- ]?\d{4}\b")
 
-
 MONTHS = {"january":1,"february":2,"march":3,"april":4,"may":5,"june":6,
           "july":7,"august":8,"september":9,"october":10,"november":11,"december":12,
           "jan":1,"feb":2,"mar":3,"apr":4,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12}
 
 
+# _fix_digits
 def _fix_digits(value):
-    """Correct the letter-for-digit substitutions Tesseract often makes."""
     return (str(value).replace("O", "0").replace("o", "0")
             .replace("l", "1").replace("I", "1")
             .replace("Z", "2").replace("z", "2")
@@ -275,16 +258,16 @@ def _fix_digits(value):
             .replace("B", "8").replace("b", "8"))
 
 
+# _fix_month
 def _fix_month(value):
-    """Reverse digit-for-letter OCR errors in month names (AU6U5T -> AUGUST)."""
     return (str(value).replace("0", "O").replace("1", "I")
             .replace("2", "Z").replace("3", "E").replace("4", "A")
             .replace("5", "S").replace("6", "G").replace("7", "T")
             .replace("8", "B").replace("9", "G"))
 
 
+# _month_number
 def _month_number(token):
-    """Look up a month, tolerating a remaining OCR typo (AU6U5T -> AUGUST)."""
     import difflib
     key = _fix_month(token).lower().strip(".")
     if key in MONTHS:
@@ -293,13 +276,15 @@ def _month_number(token):
     return MONTHS[close[0]] if close else None
 
 
+# _year4
 def _year4(value):
     year = int(value)
-    if year < 100:                       # 2-digit year -> nearest century
+    if year < 100:
         return 2000 + year if year < 50 else 1900 + year
     return year
 
 
+# _make_date
 def _make_date(year, month, day):
     try:
         return datetime(_year4(year), int(month), int(day)).date().isoformat()
@@ -307,17 +292,17 @@ def _make_date(year, month, day):
         return ""
 
 
+# _normalize_date
 def _normalize_date(s):
-    """Parse the common date formats found on IDs, or return ''."""
     if not s:
         return ""
-    text = _fix_digits(str(s))                         # fix l/O/Z/S/B substitutions first
-    m = ISO_DATE_RE.search(text)                       # 1995-01-15
+    text = _fix_digits(str(s))
+    m = ISO_DATE_RE.search(text)
     if m:
         result = _make_date(m.group(1), m.group(2), m.group(3))
         if result:
             return result
-    m = MONTH_DATE_RE.search(text)                     # 15 JAN 1995 / JAN 15, 1995
+    m = MONTH_DATE_RE.search(text)
     if m:
         if m.group("m1"):
             month = _month_number(m.group("m1"))
@@ -332,18 +317,19 @@ def _normalize_date(s):
             result = _make_date(_fix_digits(year), month, _fix_digits(day))
             if result:
                 return result
-    m = DATE_RE.search(text)                           # 01/15/1995 / 15-01-95
+    m = DATE_RE.search(text)
     if not m:
         return ""
     a, b, y = (_fix_digits(m.group(1)), _fix_digits(m.group(2)),
                _fix_digits(m.group(3)))
-    for month, day in ((a, b), (b, a)):                # MM/DD then DD/MM
+    for month, day in ((a, b), (b, a)):
         result = _make_date(y, month, day)
         if result:
             return result
     return ""
 
 
+# _age_from_dob
 def _age_from_dob(dob_iso):
     if not dob_iso:
         return ""
@@ -356,8 +342,8 @@ def _age_from_dob(dob_iso):
     return str(age) if age >= 0 else ""
 
 
+# _basic_clean
 def _basic_clean(raw):
-    """Drop replacement characters/control bytes and collapse whitespace."""
     if raw is None:
         return ""
     text = str(raw).replace("\ufffd", " ")
@@ -365,8 +351,8 @@ def _basic_clean(raw):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# _clean_name
 def _clean_name(raw):
-    """Keep letters and normal name punctuation; drop OCR junk and stray digits."""
     text = _basic_clean(raw)
     text = re.sub(r"\d+", " ", text)
     text = re.sub(r"[^\w\s'.\-]", " ", text, flags=re.UNICODE)
@@ -388,8 +374,8 @@ PLACE_WORDS = [
 ]
 
 
+# _normalize_ocr_place
 def _normalize_ocr_place(text):
-    """Repair a place name split/truncated by OCR (T ARAUOY/TARAUOY -> MARAUOY)."""
     import difflib
     tokens, out, i = text.split(), [], 0
     while i < len(tokens):
@@ -408,8 +394,8 @@ def _normalize_ocr_place(text):
     return " ".join(out)
 
 
+# _clean_address
 def _clean_address(raw):
-    """Keep address characters, repair glued place names and drop OCR noise."""
     text = _basic_clean(raw)
     text = re.sub(r"[^\w\s.,#/\-()&]", " ", text, flags=re.UNICODE)
     text = re.sub(r"\s+([.,])", r"\1", text)
@@ -417,7 +403,6 @@ def _clean_address(raw):
     text = _normalize_ocr_place(text)
     words = text.split()
 
-    # Leading stray letters/punctuation (e.g. "i 1080 BLK ...") are not address.
     while words:
         head = words[0]
         if not re.search(r"[A-Za-z0-9]", head):
@@ -427,7 +412,6 @@ def _clean_address(raw):
         else:
             break
 
-    # Split words where OCR glued a place name to junk: UP4AMARAUOY, LIPAAZMARAUOY.
     expanded = []
     for word in words:
         upper = word.upper()
@@ -442,7 +426,7 @@ def _clean_address(raw):
                 continue
             junk = word[cursor:index]
             if junk and (len(junk) <= 3 or re.search(r"\d", junk)):
-                pass                      # drop OCR garbage before the place
+                pass
             elif junk:
                 pieces.append(junk)
             pieces.append(word[index:index + len(place)])
@@ -453,7 +437,6 @@ def _clean_address(raw):
         expanded.extend(pieces)
     words = [w for w in expanded if w and not w.startswith("(")]
 
-    # Fuzzy-repair short OCR fragments of place names (PA -> LIPA).
     import difflib
     repaired = []
     for word in words:
@@ -467,8 +450,8 @@ def _clean_address(raw):
     text = " ".join(words)
     text = re.sub(r"\s+(?=(?:MARAUOY|BATANGAS|MANILA|CITY|BRGY|VILLA)\b)", ", ", text, flags=re.I)
     text = re.sub(r"\s*,\s*", ", ", text)
-    text = re.sub(r"\b(OF)\s*,\s*", r"\1 ", text, flags=re.I)        # OF , -> OF
-    text = re.sub(r",\s*(?=OF\b)", "", text, flags=re.I)             # CITY , OF -> CITY OF
+    text = re.sub(r"\b(OF)\s*,\s*", r"\1 ", text, flags=re.I)
+    text = re.sub(r",\s*(?=OF\b)", "", text, flags=re.I)
     text = re.sub(r"\s*,\s*,+", ", ", text)
     text = re.sub(r",\s*", ", ", text)
     text = re.sub(r"\s+", " ", text).strip(" .,#/-()")
@@ -482,6 +465,7 @@ def _clean_address(raw):
     return " ".join(words).strip(" .,#/-()")
 
 
+# _clean_id_number
 def _clean_id_number(raw):
     text = _basic_clean(raw)
     return re.sub(r"[^A-Za-z0-9\-]", "", text)
@@ -495,12 +479,12 @@ ID_LABELS = ["id no", "id number", "card no", "license no", "passport no", "umid
 EXPIRY_LABELS = ["expiry", "expires", "valid until", "valid thru", "expiration"]
 
 
+# _find_labeled
 def _find_labeled(lines, labels):
     low = [l.lower() for l in lines]
     for i, l in enumerate(low):
         for lab in labels:
             if lab in l:
-                # value may be on same line after colon, or next line
                 val = l
                 for sep in (":", "-", "="):
                     if sep in val:
@@ -512,11 +496,11 @@ def _find_labeled(lines, labels):
     return ""
 
 
+# parse_fields
 def parse_fields(text):
     lines = [_basic_clean(ln) for ln in text.splitlines() if ln.strip()]
     full_text = "\n".join(lines)
 
-    # Name: PhilSys-style first/middle/last, or a labeled/fallback name.
     first = _clean_name(_find_labeled(lines, ["first name", "pangalan", "given name"]))
     last = _clean_name(_find_labeled(lines, ["last name", "apelyido", "surname"]))
     middle = _clean_name(_find_labeled(lines, ["middle name", "gitnang pangalan"]))
@@ -531,8 +515,6 @@ def parse_fields(text):
                 if name:
                     break
 
-    # DOB: the label may share the line with the value, or the value can be a
-    # few lines below it (PhilSys puts other text between the two).
     dob = ""
     birth_keys = ("birth", "dob", "born", "kapanganakan")
     other_labels = ("address", "tirahan", "id number", "id no", "philsys",
@@ -550,8 +532,8 @@ def parse_fields(text):
                         break
             if dob:
                 break
-    if not dob:                                   # a photographed date can wrap
-        for size in (2, 3):                       # across two or three OCR lines
+    if not dob:
+        for size in (2, 3):
             for i in range(len(lines) - size + 1):
                 cand = _normalize_date(" ".join(lines[i:i + size]))
                 if cand and 1900 <= int(cand[:4]) <= 2010:
@@ -559,19 +541,18 @@ def parse_fields(text):
                     break
             if dob:
                 break
-    if not dob:                                   # plausible birth year first
+    if not dob:
         for ln in lines:
             cand = _normalize_date(ln)
             if cand and 1900 <= int(cand[:4]) <= 2010:
                 dob = cand
                 break
-    if not dob:                                   # then any valid date
+    if not dob:
         for ln in lines:
             dob = _normalize_date(ln)
             if dob:
                 break
 
-    # Expiry: same line, or within two lines after the label.
     expiry = ""
     for i, ln in enumerate(lines):
         if any(k in ln.lower() for k in EXPIRY_LABELS):
@@ -584,7 +565,6 @@ def parse_fields(text):
             if expiry:
                 break
 
-    # Address: the value often continues onto the next two OCR lines.
     address = ""
     stop_address = ("birth", "dob", "kapanganakan", "expiry", "valid",
                     "signature", "id no", "id number", "philsys",
@@ -600,14 +580,14 @@ def parse_fields(text):
         collected = []
         for j in range(i + 1, len(lines)):
             nxt = lines[j].strip()
-            if not nxt:                         # blank OCR lines are not field breaks
+            if not nxt:
                 continue
             if any(k in nxt.lower() for k in stop_address):
                 break
             if nxt.upper() in ("PHL", "OF"):
                 continue
             collected.append(nxt)
-            if len(collected) >= 2:             # second line below the label
+            if len(collected) >= 2:
                 break
         for count in range(len(collected), 0, -1):
             candidates.append(", ".join(collected[:count]))
@@ -617,6 +597,7 @@ def parse_fields(text):
                          ln, re.I):
                 candidates.append(ln)
 
+# _address_score
     def _address_score(value):
         cleaned = _clean_address(value)
         score = len(cleaned)
@@ -626,7 +607,6 @@ def parse_fields(text):
 
     if candidates:
         address = _clean_address(max(candidates, key=_address_score))
-        # A place name can be seen in one OCR pass and lost in another; recover it.
         canonical = ["BRGY", "BARANGAY", "LIPA", "MARAUOY", "BATANGAS", "MANILA",
                      "METRO", "PASIG", "CAVITE", "LAGUNA", "CEBU", "DAVAO",
                      "QUEZON", "MAKATI", "TAGUIG", "PASAY", "CALOOCAN",
@@ -645,7 +625,6 @@ def parse_fields(text):
             else:
                 address = f"{address}, {place.title()}" if address else place.title()
 
-    # ID number: prefer PhilSys number, then generic.
     id_number = _clean_id_number(_find_labeled(lines, ID_LABELS))
     if not id_number:
         for ln in lines:
@@ -678,18 +657,15 @@ def parse_fields(text):
     }
 
 
-
+# scan_id
 def scan_id(image_bytes, id_type, demo_mode=False):
     text, boxes = run_ocr(image_bytes)
     fields = parse_fields(text)
     fields["id_type"] = id_type
-    # Always detect the face on the ID — required for face matching in the sequence.
     id_face_desc, _crop = detect_face_on_id(image_bytes)
     fields["id_face_found"] = bool(id_face_desc)
     fields["demo_mode"] = bool(demo_mode)
-    # The ID face crop is needed only in memory for matching; never write it to disk.
     fields["id_face_descriptor"] = id_face_desc
-    # completeness check
     required = ["full_name", "date_of_birth", "id_number"]
     missing = [r for r in required if not fields.get(r)]
     if demo_mode:
@@ -698,8 +674,6 @@ def scan_id(image_bytes, id_type, demo_mode=False):
         fields["complete"] = (len(missing) == 0) and bool(id_face_desc)
     fields["missing"] = missing
     if missing:
-        # Short, non-persisted hint for the error message: only birth/date-like
-        # lines, never the ID number or the whole card text.
         hints = []
         for ln in text.splitlines():
             low = _fix_digits(ln.lower())

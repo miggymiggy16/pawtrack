@@ -189,18 +189,8 @@
         return r.text().then(function (html) {
           var doc = new DOMParser().parseFromString(html, 'text/html');
           var fl = doc.querySelector('.flashes');
-          var nested = dlg.contains(form);
           close();                                    // close only this popup
-          if (nested && openerHref) {                  // popup opened from another popup
-            generation++;
-            dlg.showModal();
-            document.documentElement.classList.add('fm-open');
-            fetch(openerHref, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
-              .then(function (rr) { return rr.text(); })
-              .then(function (h) { render(h, openerHref, generation); });
-          } else {
-            refreshPage(fl ? fl.innerHTML : '', myGen);
-          }
+          refreshPage(fl ? fl.innerHTML : '', myGen); // refresh host page in place
           return null;
         });
       }

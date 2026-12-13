@@ -1,13 +1,3 @@
-"""
-PawTrack - point of sale logic
-==============================
-Only the Cashier role can sell (pos.use). Veterinary Staff has NO access to
-POS or sales; only administrators can read the sales data (pos.data), void a
-sale or edit services (pos.manage).
-
-A sale deducts inventory stock, writes a "Stock Out" history row, and keeps a
-snapshot of every price, so later price changes never rewrite old receipts.
-"""
 import json
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -19,9 +9,8 @@ from ..storage import edit, get_settings, load, lock, next_id
 from .inventory import add_transaction, expiry_status
 
 
+# pos_catalog
 def pos_catalog():
-    """What the cashier may sell: inventory items that have a selling price.
-    Cost prices are never included."""
     warn = get_settings()["expiry_warning_days"]
     rows = []
     for it in load("inventory"):
@@ -40,23 +29,18 @@ def pos_catalog():
     return rows
 
 
+# _q
 def _q(value):
     return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+# vat_included
 def vat_included(gross):
-    """The VAT already sitting inside a VAT-inclusive peso amount.
-
-    Shelf prices are tax-inclusive, so the customer never pays tax on top.
-    We only work out how much of the total is VAT, to report it."""
     return _q(Decimal(str(gross)) * VAT_RATE / (Decimal("1") + VAT_RATE))
 
 
+# create_sale
 def create_sale(form, user):
-    """Validate a checkout and record it. Returns (sale, error, duplicate).
-
-    Everything the customer pays is recalculated HERE from the saved prices; the browser only
-    says WHAT and HOW MANY. Stock is checked first, so a refused sale changes nothing."""
     try:
         cart = json.loads(form.get("cart", "") or "[]")
     except ValueError:
@@ -65,7 +49,7 @@ def create_sale(form, user):
         return None, "The cart is empty.", False
     if len(cart) > MAX_SALE_LINES:
         return None, f"A sale can have at most {MAX_SALE_LINES} different lines.", False
-    wanted = {}                                              # (kind, id) -> quantity
+    wanted = {}
     for c in cart:
         qty = c.get("qty") if isinstance(c, dict) else None
         if not isinstance(c, dict) or c.get("kind") != "product" or isinstance(qty, bool) \
@@ -93,12 +77,12 @@ def create_sale(form, user):
         return None, "Please give a reason for the discount.", False
     token = form.get("form_token", "").strip()[:64]
 
-    with lock:                                               # one step: check, deduct stock, save
+    with lock:
         sales = load("pos_sales")
         if token:
             dup = next((s for s in sales if s.get("form_token") == token), None)
             if dup:
-                return dup, None, True                       # same form sent twice: never charge twice
+                return dup, None, True
         animal = None
         if animal_id:
             animal = next((a for a in load("animals") if a["animal_id"].upper() == animal_id), None)
@@ -129,7 +113,7 @@ def create_sale(form, user):
         total = subtotal - discount
         if total <= 0:
             return None, "The total must be more than zero.", False
-        vat = vat_included(total)          # 12% is already inside the price - it is reported, never added on top
+        vat = vat_included(total)
         if method == "Cash":
             try:
                 tendered = parse_money(form.get("amount_tendered", ""))
@@ -151,7 +135,7 @@ def create_sale(form, user):
                 "amount_tendered": float(tendered), "change": float(tendered - total),
                 "status": "Completed", "form_token": token}
 
-        moves = []                                           # stock: deduct (all checked above)
+        moves = []
         product_lines = [ln for ln in lines if ln["kind"] == "product"]
         if product_lines:
             with edit("inventory") as items:
@@ -164,7 +148,7 @@ def create_sale(form, user):
         try:
             with edit("pos_sales") as rows:
                 rows.append(sale)
-        except Exception:                                    # could not save the sale: give the stock back
+        except Exception:
             if moves:
                 with edit("inventory") as items:
                     by_id = {i["item_id"]: i for i in items}
@@ -178,8 +162,8 @@ def create_sale(form, user):
     return sale, None, False
 
 
+# void_sale
 def void_sale(sale_id, reason, user):
-    """Mark a sale Voided and put its products back in stock. Returns an error text or None."""
     with lock:
         sales = load("pos_sales")
         sale = next((s for s in sales if s["sale_id"] == sale_id), None)
@@ -192,7 +176,7 @@ def void_sale(sale_id, reason, user):
             by_id = {i["item_id"]: i for i in items}
             for ln in sale["items"]:
                 it = by_id.get(ln["item_id"]) if ln["kind"] == "product" else None
-                if it:                                       # an item deleted since has nothing to return to
+                if it:
                     before = it["quantity"]
                     it["quantity"], it["last_updated"] = before + ln["qty"], now_str()
                     moves.append((dict(it), ln["qty"], before, before + ln["qty"]))
@@ -207,8 +191,8 @@ def void_sale(sale_id, reason, user):
     return None
 
 
+# sale_summary
 def sale_summary(sales):
-    """Numbers for a list of sales. Voided sales are listed but never counted as revenue."""
     done = [s for s in sales if s.get("status") != "Voided"]
     total = sum((Decimal(str(s["total"])) for s in done), Decimal("0"))
     discount = sum((Decimal(str(s["discount"])) for s in done), Decimal("0"))
@@ -230,6 +214,7 @@ def sale_summary(sales):
             "top_items": [{"name": t["name"], "qty": t["qty"], "revenue": float(t["revenue"])} for t in top_items]}
 
 
+# filter_sales
 def filter_sales(args, only_cashier=None):
     q = args.get("q", "").lower()
     rows = []
@@ -247,13 +232,11 @@ def filter_sales(args, only_cashier=None):
         if args.get("status") and s.get("status", "Completed") != args["status"]:
             continue
         if q:
-            hay = " ".join([s["sale_id"], s.get("customer_name", ""), s.get("animal_id", ""), s.get("animal_name", ""),
-                            s.get("reference", "")] + [ln["name"] for ln in s["items"]]).lower()
+            hay = " ".join([s["sale_id"], s.get("customer_name", ""), s.get("animal_id", ""),
+                            s.get("animal_name", ""), s.get("reference", "")] +
+                           [ln["name"] for ln in s["items"]]).lower()
             if q not in hay:
                 continue
         rows.append(s)
     rows.sort(key=lambda s: s["datetime"], reverse=True)
     return rows
-
-
-

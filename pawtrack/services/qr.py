@@ -1,9 +1,3 @@
-"""
-PawTrack - QR codes
-===================
-Each animal has a random qr_token. The QR image points to the public page
-/animal/<token>, which shows no owner details.
-"""
 import base64
 import io
 
@@ -14,28 +8,31 @@ from ..helpers import lan_ip
 from ..storage import get_settings
 
 
+# base_url
 def base_url():
     configured = get_settings().get("public_base_url", "").strip().rstrip("/")
     return configured or request.host_url.rstrip("/")
 
 
+# qr_target
 def qr_target(animal):
     return f"{base_url()}/animal/{animal['qr_token']}"
 
 
+# qr_path
 def qr_path(animal_id):
     return QR_DIR / f"{animal_id}.png"
 
 
+# animal_qr_url
 def animal_qr_url(animal):
-    """URL of the animal's QR image (created on demand), or None if the qrcode package is missing."""
     if not qr_path(animal["animal_id"]).exists() and not make_qr(animal):
         return None
     return url_for("static", filename=f"qr/{animal['animal_id']}.png")
 
 
+# make_qr
 def make_qr(animal):
-    """Create static/qr/<animal_id>.png pointing to the animal's public page."""
     try:
         import qrcode
     except ImportError:
@@ -45,9 +42,8 @@ def make_qr(animal):
     return True
 
 
+# tag_qr_src
 def tag_qr_src(animal):
-    """QR image for the small collar tag: tight 1-module margin so the code can be printed larger on a
-    tiny tag. Returned as an inline data URI. Falls back to the normal QR image if that fails."""
     try:
         import qrcode
         import qrcode.constants
@@ -62,8 +58,8 @@ def tag_qr_src(animal):
         return animal_qr_url(animal)
 
 
+# qr_context
 def qr_context(animal):
-    """Extra values shown on the QR pages (local network hint)."""
     base = base_url()
     host = request.host.split(":")[0]
     return {"url": qr_target(animal),
@@ -72,5 +68,6 @@ def qr_context(animal):
             "base": base}
 
 
+# register_qr_globals
 def register_qr_globals(app):
     app.jinja_env.globals.update(animal_qr_url=animal_qr_url)

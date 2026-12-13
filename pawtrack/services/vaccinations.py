@@ -1,15 +1,3 @@
-"""
-PawTrack - vaccination status logic
-===================================
-Record status (based on Next Due Date and the reminder window):
-  Overdue    -> due date has passed
-  Due Today  -> due date is today
-  Upcoming   -> due within the reminder days (default 7)
-  Completed  -> administered, and nothing is due soon (or no due date)
-
-Only the LATEST record for each animal + vaccine is "current". Older records
-are history and always show "Completed" (the newer shot replaced them).
-"""
 from datetime import date
 
 from flask import g
@@ -18,6 +6,7 @@ from ..helpers import parse_date
 from ..storage import get_settings, load
 
 
+# record_status
 def record_status(next_due, reminder_days, today=None):
     today = today or date.today()
     d = parse_date(next_due)
@@ -32,8 +21,8 @@ def record_status(next_due, reminder_days, today=None):
     return "Completed"
 
 
+# vax_index
 def vax_index():
-    """Return {animal_id: [vaccination records with computed fields]} (cached per request)."""
     if "vax_index" in g:
         return g.vax_index
     reminder = int(get_settings()["reminder_days"])
@@ -55,8 +44,8 @@ def vax_index():
     return index
 
 
+# animal_vax_info
 def animal_vax_info(animal_id):
-    """Summary used on lists, profile and public page."""
     recs = vax_index().get(animal_id, [])
     if not recs:
         return {"status": "No Record", "latest": None, "next_due": None, "records": []}
@@ -74,8 +63,8 @@ def animal_vax_info(animal_id):
             "records": sorted(recs, key=lambda r: r["date_administered"], reverse=True)}
 
 
+# all_vax_rows
 def all_vax_rows():
-    """Every vaccination record joined with its animal (dict)."""
     animals = {a["animal_id"]: a for a in load("animals")}
     rows = []
     for recs in vax_index().values():
@@ -86,6 +75,7 @@ def all_vax_rows():
     return rows
 
 
+# vax_counts
 def vax_counts():
     cur = [r for r in all_vax_rows() if r["is_current"]]
     return {s: sum(1 for r in cur if r["status"] == s) for s in ("Upcoming", "Due Today", "Overdue")}

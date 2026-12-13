@@ -1,6 +1,3 @@
-"""
-PawTrack - filterable reports and CSV/PDF export
-"""
 import csv
 import io
 from datetime import datetime
@@ -18,12 +15,14 @@ from ..services.reports import (FILTER_LABELS,
 from ..storage import get_settings, load
 
 
+# report_args
 def report_args(kind):
     return {k: request.args.get(k, "").strip() for k in REPORT_FILTERS[kind]}
 
 
 @app.route("/reports")
 @permission_required("reports.view")
+# reports
 def reports():
     kind = request.args.get("type", "vaccination")
     if kind not in REPORTS:
@@ -45,6 +44,7 @@ def reports():
 
 @app.route("/reports/export")
 @permission_required("reports.view")
+# report_export
 def report_export():
     kind = request.args.get("type", "population")
     fmt = request.args.get("format", "csv")

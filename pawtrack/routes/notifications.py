@@ -1,6 +1,3 @@
-"""
-PawTrack - in-app notification feed and manual email
-"""
 from flask import flash, redirect, render_template, request, url_for
 
 from ..config import NOTIFY_TYPES
@@ -17,9 +14,9 @@ from ..storage import get_settings
 from .animals import get_animal_or_404
 
 
-# ---------- notifications ----------
 @app.route("/animals/<animal_id>/notify", methods=["GET", "POST"])
 @permission_required("animals.edit")
+# animal_notify
 def animal_notify(animal_id):
     animal = get_animal_or_404(animal_id)
     info = animal_vax_info(animal_id)
@@ -56,6 +53,7 @@ def animal_notify(animal_id):
 
 @app.route("/notifications")
 @permission_required("notifications.view")
+# notifications
 def notifications():
     cat = request.args.get("cat", "all")
     cat = cat if cat in NOTE_CATS else "all"
@@ -65,6 +63,7 @@ def notifications():
     counts = {"all": len(feed), "unread": sum(unread.values()), **{c: sum(1 for x in feed if x["cat"] == c)
               for c in unread}}
 
+# keep
     def keep(x):
         if cat == "unread":
             return x["unread"]
@@ -79,7 +78,7 @@ def notifications():
                     or (args["animal"] and args["animal"].lower() not in x["animal"]))
     shown = [x for x in feed if keep(x)]
     hidden_email = 0
-    if cat == "all":                         # preview only the newest emails here
+    if cat == "all":
         emails = [x for x in shown if x["group"] == "email"]
         hidden_email = max(0, len(emails) - EMAIL_ALL_LIMIT)
         drop = {x["key"] for x in emails[EMAIL_ALL_LIMIT:]}
@@ -93,6 +92,7 @@ def notifications():
 
 @app.route("/notifications/read", methods=["POST"])
 @permission_required("notifications.view")
+# notification_read
 def notification_read():
     mark_notifications_read([request.form.get("key", "")])
     return redirect(safe_next(request.form.get("back")) if request.form.get("back") else url_for("notifications"))
@@ -100,6 +100,7 @@ def notification_read():
 
 @app.route("/notifications/read-all", methods=["POST"])
 @permission_required("notifications.view")
+# notification_read_all
 def notification_read_all():
     mark_notifications_read([x["key"] for x in notification_feed() if x["unread"]])
     flash("All notifications marked as read.", "success")
@@ -108,8 +109,8 @@ def notification_read_all():
 
 @app.route("/notifications/open", methods=["POST"])
 @permission_required("notifications.view")
+# notification_open
 def notification_open():
-    """'View Record': mark the notification read, then go to its animal / inventory record."""
     key = request.form.get("key", "")
     item = next((x for x in notification_feed() if x["key"] == key), None)
     if not item:
@@ -121,6 +122,7 @@ def notification_open():
 
 @app.route("/notifications/check", methods=["POST"])
 @admin_required
+# notification_check
 def notification_check():
     if not get_settings()["email_enabled"]:
         flash("Email reminders are turned off. Enable them in Settings first.", "warning")

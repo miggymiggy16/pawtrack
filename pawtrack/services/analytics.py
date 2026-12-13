@@ -1,10 +1,3 @@
-"""
-PawTrack - analytics, dashboards and activity
-=============================================
-All numbers are counted from the saved records on every request. Nothing is
-cached in a database or invented; a missing/unreadable block is reported on
-the page instead of showing a stack trace.
-"""
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -18,9 +11,7 @@ from .inventory import enriched_inventory, inventory_counts
 from .vaccinations import all_vax_rows, animal_vax_info, vax_counts
 
 
-# ---------------------------------------------------------------------------
-# Small counting helpers
-# ---------------------------------------------------------------------------
+# tally
 def tally(values):
     out = {}
     for v in values:
@@ -28,8 +19,8 @@ def tally(values):
     return dict(sorted(out.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
+# month_labels
 def month_labels(n=6):
-    """The last n calendar months (oldest first) as [("YYYY-MM", "Mon YYYY"), ...]."""
     y, m = date.today().year, date.today().month
     out = []
     for _ in range(n):
@@ -40,8 +31,8 @@ def month_labels(n=6):
     return out[::-1]
 
 
+# spark
 def spark(values, w=132, h=44, pad=5):
-    """Tiny inline-SVG sparkline geometry (no JavaScript needed)."""
     if not values:
         return None
     lo, hi = min(values), max(values)
@@ -53,6 +44,7 @@ def spark(values, w=132, h=44, pad=5):
     return {"w": w, "h": h, "line": line, "area": area, "x": round(pts[-1][0], 1), "y": round(pts[-1][1], 1)}
 
 
+# animal_stats
 def animal_stats():
     animals = load("animals")
     statuses = [animal_vax_info(a["animal_id"])["status"] for a in animals]
@@ -64,12 +56,13 @@ def animal_stats():
             "statuses": statuses}
 
 
+# vaccine_rows
 def vaccine_rows(items):
     return [i for i in items if i.get("category") == "Vaccines"]
 
 
+# vaccine_stock_totals
 def vaccine_stock_totals(items):
-    """Eligible vaccine stock = Vaccines category, not expired, quantity above zero. Returns {unit: quantity}."""
     totals = {}
     for i in items:
         if i.get("category") == "Vaccines" and i["expiry_status"] != "Expired" and i["quantity"] > 0:
@@ -77,18 +70,15 @@ def vaccine_stock_totals(items):
     return totals
 
 
-# ---------------------------------------------------------------------------
-# Shared dashboard context
-# ---------------------------------------------------------------------------
+# dashboard_context
 def dashboard_context():
-    """Shared dashboard numbers. Every number comes from the saved records on each request.
-    Each block is loaded on its own so one unreadable data file cannot blank the whole page."""
     problems = []
 
+# safe
     def safe(label, fn, default):
         try:
             return fn()
-        except Exception:                                  # never show a stack trace on the Dashboard
+        except Exception:
             current_app.logger.exception("Dashboard: could not load %s", label)
             problems.append(label)
             return default
@@ -100,7 +90,7 @@ def dashboard_context():
     inv = safe("inventory counts", lambda: inventory_counts(items),
                {"total": 0, "low": 0, "out": 0, "expired": 0, "expiring": 0, "value": 0})
 
-    # Vaccination monitoring: current records that are Overdue / Due Today / Upcoming (most urgent first)
+# monitor
     def monitor():
         order = {"Overdue": 0, "Due Today": 1, "Upcoming": 2}
         rows = [r for r in all_vax_rows() if r["is_current"] and r["status"] in order]
@@ -108,7 +98,7 @@ def dashboard_context():
         return rows
     vax_rows = safe("vaccination monitoring", monitor, [])
 
-    # Inventory alerts: each item appears once. Out of stock / expired first, then low stock / expiring soon.
+# inv_priority
     def inv_priority(i):
         if i["stock_status"] == "Out of Stock" or i["expiry_status"] == "Expired":
             return 0
@@ -123,6 +113,7 @@ def dashboard_context():
     animals = safe("animals", lambda: load("animals"), [])
     recent_animals = sorted(animals, key=lambda x: x.get("created_at", ""), reverse=True)[:8]
 
+# activity_feed
     def activity_feed():
         feed = []
         for x in animals:
@@ -141,7 +132,7 @@ def dashboard_context():
         return feed[:8]
     activity = safe("recent activity", activity_feed, [])
 
-    # Chart data (all calculated from the records)
+# chart_data
     def chart_data():
         status_counts = tally(a["statuses"])
         status_order = ["Vaccinated", "Upcoming", "Due Today", "Overdue", "No Record"]
@@ -167,12 +158,8 @@ def dashboard_context():
                 problems=problems, reminder_days=get_settings()["reminder_days"])
 
 
-# ---------------------------------------------------------------------------
-# Activity log
-# ---------------------------------------------------------------------------
+# activity_entries
 def activity_entries():
-    """Every recorded action as {when, user, action, subject, ref, url}. The user is shown only when the
-    record stored one; older records show 'Not recorded' instead of an invented name."""
     out = []
     for x in load("animals"):
         out.append({"when": x.get("created_at", ""), "user": x.get("created_by", ""), "action": "Registered animal",
@@ -200,11 +187,8 @@ def activity_entries():
     return out
 
 
-# ---------------------------------------------------------------------------
-# Sales overview (shared by the admin dashboard and Analytics)
-# ---------------------------------------------------------------------------
+# sales_overview
 def sales_overview(months=6):
-    """Sales figures counted from saved POS records. Voided sales never earn revenue."""
     today = date.today().isoformat()
     sales = [s for s in load("pos_sales") if s.get("status", "Completed") != "Voided"]
     dec = lambda v: Decimal(str(v or 0))
@@ -251,15 +235,12 @@ def sales_overview(months=6):
     }
 
 
-# ---------------------------------------------------------------------------
-# Analytics page
-# ---------------------------------------------------------------------------
+# analytics_data
 def analytics_data():
     animals = load("animals")
     stats = animal_stats()
     status_of = {a["animal_id"]: s for a, s in zip(animals, stats["statuses"])}
     total = len(animals)
-    # Coverage = animals with an up-to-date record / total animals x 100 (each animal counted once)
     coverage = round(stats["vaccinated"] / total * 100, 1) if total else 0.0
     species_cov = {}
     for sp in sorted({a["species"] for a in animals}):

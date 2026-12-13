@@ -1,46 +1,31 @@
-"""Core regression tests for PawTrack.
-
-Run with:  python -m unittest discover -s tests -v
-These tests use the real MySQL database via the storage layer, so run them
-from the project folder with the app's .env present.
-"""
 import base64
 import pathlib
 import unittest
-
 from app import app
 from pawtrack.config import FACE_MATCH_THRESHOLD, ID_TYPES
 from pawtrack.services.ocr import parse_fields, run_ocr, scan_id
 from pawtrack.services.face import pose
 from pawtrack.services.id_face import detect_face_on_id, match_faces
 from pawtrack.storage import load
-
 SAMPLE_ID = pathlib.Path(__file__).resolve().parents[1] / 'static/uploads/verification/id_bc2332c077144a2a9716e4db1b51479a.png'
 AUTH = 'Basic ' + base64.b64encode(b'pawtrack:pawtracktestonly').decode()
-
-
 class TestConfig(unittest.TestCase):
     def test_shared_constants(self):
         self.assertEqual(len(ID_TYPES), 4)
         self.assertIn('Philippine National ID', ID_TYPES)
         self.assertGreater(FACE_MATCH_THRESHOLD, 0)
-
-
 class TestIdentityPrimitives(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.img = SAMPLE_ID.read_bytes()
-
     def test_ocr_extracts_all_required_fields(self):
         text, _ = run_ocr(self.img)
         f = parse_fields(text)
         for key in ('full_name', 'date_of_birth', 'id_number', 'address'):
             self.assertTrue(f.get(key), f'{key} was not extracted')
-
     def test_scan_id_complete(self):
         result = scan_id(self.img, 'Philippine National ID')
         self.assertTrue(result['complete'], result.get('missing'))
-
     def test_parse_fields_date_formats(self):
         cases = [('01/15/1995', '1995-01-15'), ('15/01/1995', '1995-01-15'),
                  ('1995/01/15', '1995-01-15'), ('15-JAN-95', '1995-01-15'),
@@ -52,18 +37,15 @@ class TestIdentityPrimitives(unittest.TestCase):
             with self.subTest(value=value):
                 parsed = parse_fields(f'Petsa ng Kapanganakan/Date of Birth\n{value}\n')
                 self.assertEqual(parsed['date_of_birth'], expected)
-
     def test_dob_is_found_below_label(self):
         text = ('Petsa ng Kapanganakan/Date of Birth\n'
                 'PHL\n1234-5678-9012-3456\nAUGUST 16, 2006\n'
                 'Tirahan/Address\n1040 BLK 5 LOT 18 VILLA DE LIPA\n')
         self.assertEqual(parse_fields(text)['date_of_birth'], '2006-08-16')
-
     def test_dob_split_across_lines(self):
         text = ('Petsa ng Kapanganakan/Date of Birth\n'
                 'AUGUST 16,\n2006\nTirahan/Address\n1040 BLK 5 LOT 18\n')
         self.assertEqual(parse_fields(text)['date_of_birth'], '2006-08-16')
-
     def test_address_includes_second_line(self):
         text = ('Tirahan/Address\n1040 BLK 5 LOT 18 VILLA DE LIPA\n'
                 'MARAUOY, CITY OF LIPA, BATANGAS\n'
@@ -72,7 +54,6 @@ class TestIdentityPrimitives(unittest.TestCase):
         self.assertIn('MARAUOY', address)
         self.assertIn('BATANGAS', address)
         self.assertNotIn('AUGUST', address)
-
     def test_address_strips_leading_noise(self):
         text = ('Tirahan/Address\n'
                 'i 1080 BLK 5 LOT 18 VILLA DE UP4AMARAUOY CITY OF (2\n')
@@ -82,7 +63,6 @@ class TestIdentityPrimitives(unittest.TestCase):
         self.assertTrue(address.startswith('1080'))
         self.assertIn('MARAUOY', address)
         self.assertNotIn(',,', address)
-
     def test_address_fixes_marauoy_variant(self):
         text = ('Tirahan/Address\n'
                 '1040 BLK 5 LOT 18, VILLA DE LIPA T ARAUOY, CITY OF , LIPA, BATANGAS\n')
@@ -92,7 +72,6 @@ class TestIdentityPrimitives(unittest.TestCase):
         self.assertNotIn('CITY OF ,', address)
         self.assertNotIn('CITY OF,', address)
         self.assertIn('CITY OF LIPA', address)
-
     def test_address_recovers_place_from_other_pass(self):
         text = ('Tirahan/Address\n'
                 'i 1080 BLK 5 LOT 18 VILLA DE UP4AMARAUOY CITY OF (2\n'
@@ -101,7 +80,6 @@ class TestIdentityPrimitives(unittest.TestCase):
         self.assertIn('Lipa', address)
         self.assertNotIn('4A', address)
         self.assertNotIn('Tirahan', address)
-
     def test_parse_fields_cleans_ocr_noise(self):
         text = ('Apelyido/Last Name\nNN DELA CRUZ\n'
                 'Mga Pangalan/Given Names\n| = 4 JUAN CARLOS %,\n'
@@ -115,31 +93,25 @@ class TestIdentityPrimitives(unittest.TestCase):
         self.assertEqual(parsed['id_number'], '1234-5678-9012-3456')
         self.assertNotIn('Tig', parsed['address'])
         self.assertNotIn('NN', parsed['full_name'])
-
     def test_face_pose_estimation(self):
         result = pose(self.img)
         self.assertIn('yaw', result)
         self.assertIn('span', result)
-
     def test_face_detection_and_self_match(self):
         desc, _crop = detect_face_on_id(self.img)
         self.assertTrue(desc)
         matched, score = match_faces(desc, desc)
         self.assertTrue(matched)
         self.assertGreaterEqual(score, FACE_MATCH_THRESHOLD)
-
-
 class TestPages(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = app.test_client()
         cls.user = load('users')[0]
-
     def setUp(self):
         self.client = app.test_client()
         with self.client.session_transaction() as s:
             s['user_id'] = self.user['user_id']
-
     def test_main_pages_render(self):
         for path in ['/admin/dashboard', '/animals', '/animals/new', '/settings',
                      '/vaccinations', '/inventory', '/reports', '/analytics',
@@ -147,7 +119,6 @@ class TestPages(unittest.TestCase):
             with self.subTest(path=path):
                 r = self.client.get(path, headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
-
     def test_all_analytics_reports_render(self):
         keys = ['species', 'ownership', 'sex', 'breed', 'status', 'monitoring',
                 'trends', 'vaccines', 'coverage-species', 'coverage-ownership',
@@ -156,8 +127,6 @@ class TestPages(unittest.TestCase):
             with self.subTest(key=key):
                 r = self.client.get(f'/analytics/report/{key}', headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{key} -> {r.status_code}')
-
-
     def test_sales_report_renders_and_exports(self):
         self.client = app.test_client()
         with self.client.session_transaction() as s:
@@ -166,8 +135,6 @@ class TestPages(unittest.TestCase):
             with self.subTest(path=path):
                 r = self.client.get(path, headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
-
-
 class TestUserValidation(unittest.TestCase):
     def test_duplicate_email_is_rejected(self):
         from pawtrack.routes.users import validate_user
@@ -182,8 +149,6 @@ class TestUserValidation(unittest.TestCase):
         self.assertIn(msg, errors)
         _, own_errors = validate_user(form, existing=owner)
         self.assertNotIn(msg, own_errors)
-
-
 class TestIdentityValidation(unittest.TestCase):
     def test_no_id_data_is_stored(self):
         from pawtrack.storage import load
@@ -192,7 +157,5 @@ class TestIdentityValidation(unittest.TestCase):
         for user in load('users'):
             for key in banned:
                 self.assertNotIn(key, user, f'{key} must not be stored on a user')
-
-
 if __name__ == '__main__':
     unittest.main(verbosity=2)

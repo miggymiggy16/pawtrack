@@ -1,9 +1,3 @@
-"""
-PawTrack - sample data and one-time seed operations
-===================================================
-Everything created here is marked internally with "sample": true, so it can be
-removed later from Settings > Remove sample data. Restarting never reloads it.
-"""
 import secrets
 from datetime import date, datetime, timedelta
 
@@ -18,6 +12,7 @@ from ..helpers import (animal_photo_safe, item_image_url_safe, now_str,
 from ..storage import edit, load, next_id, save
 
 
+# load_sample_data
 def load_sample_data():
     t = date.today()
     d = lambda off: (t + timedelta(days=off)).isoformat()
@@ -53,7 +48,7 @@ def load_sample_data():
                         "owner_name": owner, "owner_mobile": mobile, "owner_email": email,
                         "registration_date": d(reg), "qr_token": secrets.token_urlsafe(8),
                         "created_at": stamp(reg), "sample": True})
-    vax = [  # animal, vaccine, given offset, next due offset, notes
+    vax = [
         (1, "Anti-Rabies", -358, 7, "Annual booster"), (1, "5-in-1 (DHPP)", -200, 165, ""),
         (2, "Anti-Rabies", -380, -15, "Owner was reminded by phone"),
         (3, "Anti-Rabies", -365, 0, "Booster due"), (3, "5-in-1 (DHPP)", -30, 335, ""),
@@ -66,7 +61,7 @@ def load_sample_data():
     vaccs = [{"vaccination_id": f"VAC-{i:04d}", "animal_id": f"PT-{a:04d}", "vaccine_name": v,
               "date_administered": d(g_), "next_due_date": d(n), "notes": note,
               "created_at": stamp(g_), "sample": True} for i, (a, v, g_, n, note) in enumerate(vax, 1)]
-    inv = [  # name, category, desc, final qty, unit, min, supplier, cost, expiry offset, stock_out used
+    inv = [
         ("Anti-Rabies Vaccine", "Vaccines", "Canine/feline rabies vaccine", 25, "vials", 10, "VetPharma Supply", 350, 120, 15),
         ("5-in-1 (DHPP) Vaccine", "Vaccines", "Canine combination vaccine", 8, "vials", 10, "VetPharma Supply", 480, 25, 12),
         ("FVRCP Vaccine", "Vaccines", "Feline combination vaccine", 12, "vials", 5, "VetPharma Supply", 420, 200, 3),
@@ -104,13 +99,8 @@ def load_sample_data():
     save("inventory_transactions", txs)
 
 
+# seed_images
 def seed_images():
-    """Attach the supplied pictures to EXISTING records, once.
-      * bantay.jpg               -> the animal named Bantay (only if exactly one dog has that name)
-      * anti-rabies-vaccine.webp -> the 'Anti-Rabies Vaccine' inventory item (only if it has no picture)
-    No record is created, no ID changes, and a record that is not identified with confidence is
-    left alone (a note is printed instead). Each picture is attempted only once; after that, use
-    Edit animal / Edit item to change it."""
     done = dict(load("settings").get("seed_images", {}))
     changed = False
 
@@ -168,16 +158,8 @@ def seed_images():
             st["seed_images"] = done
 
 
+# seed_sample_photos
 def seed_sample_photos():
-    """Attach the committed demo pictures to records that have none (once).
-
-    The pictures in static/uploads/inventory and static/uploads/animals are
-    committed with the project (they ARE the demo pictures). On a fresh install
-    the seeded records carry no photos, so the boxes look empty. This one-time
-    pass links each seeded record to the photo whose name starts with its ID
-    (``INV-0001-*`` -> item INV-0001, ``PT-0001-*`` -> animal PT-0001).
-    Records that already have a photo are never touched.
-    """
     done = dict(load("settings").get("seed_images", {}))
     if done.get("sample_photos"):
         return
@@ -207,8 +189,8 @@ def seed_sample_photos():
         st["seed_images"] = {**done, "sample_photos": True}
 
 
+# seed_cashier
 def seed_cashier():
-    """Create the Cashier login ONCE (so an administrator can later rename or delete it)."""
     if load("settings").get("cashier_seeded"):
         return
     with edit("users") as users:
@@ -221,9 +203,8 @@ def seed_cashier():
         st["cashier_seeded"] = True
 
 
+# seed_staff
 def seed_staff():
-    """Create the default Veterinary Staff login ONCE with a hashed password (an administrator can
-    rename it, reset its password, deactivate it or delete it later under Users)."""
     if load("settings").get("staff_seeded"):
         return
     with edit("users") as users:
@@ -236,9 +217,8 @@ def seed_staff():
         st["staff_seeded"] = True
 
 
+# seed_pos
 def seed_pos():
-    """One time: give the SAMPLE inventory items a selling price and add sample services,
-    so the POS is not empty on first launch. Real data is never touched."""
     if load("settings").get("pos_seeded"):
         return
     with edit("inventory") as items:

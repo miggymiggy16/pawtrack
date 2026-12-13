@@ -1,6 +1,3 @@
-"""
-PawTrack - clinic, notification and account settings
-"""
 import re
 
 from flask import (current_app, flash, jsonify, redirect, render_template,
@@ -20,13 +17,14 @@ from ..services.qr import make_qr, qr_path
 from ..storage import edit, get_settings, load
 
 
+# _settings_redirect
 def _settings_redirect():
-    """Back to Settings on the tab the submitted form belongs to."""
     return redirect(url_for("settings", tab=request.form.get("tab")))
 
 
 @app.route("/settings")
 @login_required
+# settings
 def settings():
     return render_template("settings.html", s=get_settings(), mail=mail_config(), lan=lan_ip(),
                            has_sample=any(x.get("sample") for x in load("animals") + load("inventory")),
@@ -36,6 +34,7 @@ def settings():
 
 @app.route("/settings/notifications", methods=["POST"])
 @admin_required
+# settings_notifications
 def settings_notifications():
     errors = []
     try:
@@ -57,6 +56,7 @@ def settings_notifications():
 
 @app.route("/settings/clinic", methods=["POST"])
 @admin_required
+# settings_clinic
 def settings_clinic():
     clinic = {k: request.form.get(k, "").strip() for k in ("name", "address", "phone", "email")}
     base = request.form.get("public_base_url", "").strip().rstrip("/")
@@ -75,6 +75,7 @@ def settings_clinic():
 
 @app.route("/settings/password", methods=["POST"])
 @login_required
+# settings_password
 def settings_password():
     me = current_user()
     current, new, confirm = (request.form.get(k, "") for k in ("current_password", "new_password", "confirm_password"))
@@ -97,8 +98,8 @@ def settings_password():
 
 @app.route("/settings/identity/scan", methods=["POST"])
 @login_required
+# settings_identity_scan
 def settings_identity_scan():
-    """Step 1-2: scan the uploaded ID and extract fields into a pending session record."""
     if request.form.get("consent") != "1":
         return jsonify(ok=False, error="Please consent to ID and facial data processing."), 400
     if not check_password_hash(current_user()["password_hash"], request.form.get("password", "")):
@@ -121,8 +122,6 @@ def settings_identity_scan():
         if hint:
             message += " OCR read: " + hint
         return jsonify(ok=False, error=message), 400
-    # ID details stay only in this short-lived session for the current flow.
-    # Nothing extracted from the ID is written to the database or to disk.
     session["settings_pending_id"] = {
         "id_type": id_type, "fields": {k: v for k, v in fields.items() if k != "id_face_descriptor"},
         "id_descriptor": fields.get("id_face_descriptor"),
@@ -132,8 +131,8 @@ def settings_identity_scan():
 
 @app.route("/settings/identity/pose", methods=["POST"])
 @login_required
+# settings_identity_pose
 def settings_identity_pose():
-    """One camera frame -> head yaw and face size, for guided pose capture."""
     upload = request.files.get("face_image")
     if not upload or not upload.filename:
         return jsonify(ok=False, error="No camera image was received."), 400
@@ -146,8 +145,8 @@ def settings_identity_pose():
 
 @app.route("/settings/identity/face", methods=["POST"])
 @login_required
+# settings_identity_face
 def settings_identity_face():
-    """Step 3-4: guided face captures, matched against the ID photo, then save everything."""
     from ..services.face import embedding, identify
     from ..services.identity import match_faces
     pending = session.get("settings_pending_id")
@@ -166,8 +165,6 @@ def settings_identity_face():
     if best_score < FACE_MATCH_THRESHOLD:
         return jsonify(ok=False, error="Face does not match the ID photo. Please retake the captures."), 400
     me = current_user()
-    # Only the face embedding is stored (for face login). No ID-derived data
-    # (number, name, birthday, address, expiry, image) is ever persisted.
     with edit("users") as users:
         for u in users:
             if u["user_id"] == me["user_id"]:
@@ -180,8 +177,8 @@ def settings_identity_face():
 
 @app.route("/settings/identity/remove", methods=["POST"])
 @login_required
+# settings_identity_remove
 def settings_identity_remove():
-    """Remove the stored face ID for the signed-in user (no ID data is stored)."""
     me = current_user()
     with edit("users") as users:
         for u in users:
@@ -194,6 +191,7 @@ def settings_identity_remove():
 
 @app.route("/settings/test-email", methods=["POST"])
 @admin_required
+# settings_test_email
 def settings_test_email():
     to = request.form.get("to", "").strip()
     if not valid_email(to):
@@ -208,6 +206,7 @@ def settings_test_email():
 
 @app.route("/settings/regenerate-qr", methods=["POST"])
 @admin_required
+# settings_regenerate_qr
 def settings_regenerate_qr():
     animals = load("animals")
     made = sum(1 for a in animals if make_qr(a))
@@ -218,6 +217,7 @@ def settings_regenerate_qr():
 
 @app.route("/settings/remove-sample", methods=["POST"])
 @admin_required
+# settings_remove_sample
 def settings_remove_sample():
     with edit("animals") as animals:
         gone = {a["animal_id"] for a in animals if a.get("sample")}

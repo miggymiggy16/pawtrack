@@ -1,18 +1,3 @@
-"""
-PawTrack - face recognition service
-===================================
-Server-side face detection and recognition using InsightFace (ONNX Runtime,
-CPU). The browser only sends camera frames; the server turns each frame into a
-512-number face descriptor and stores those numbers in the user record. No
-face photo is ever stored.
-
-How it is used:
-* enrollment  -> enroll([frame1, frame2, frame3]) returns the descriptors
-* login       -> identify(users, probe) returns the matching user, if any
-
-The model is loaded once, lazily, on the first face request. The first call can
-take 15-30 seconds while InsightFace prepares the ONNX model.
-"""
 import os
 import threading
 
@@ -30,7 +15,7 @@ MAX_IMAGE_BYTES = 100 * 1024 * 1024
 
 
 class FaceError(Exception):
-    """A problem the user can fix (no face, two faces, bad image, ...)."""
+    pass
 
 
 _engine = None
@@ -38,8 +23,8 @@ _engine_error = None
 _engine_lock = threading.Lock()
 
 
+# _load_engine
 def _load_engine():
-    """Load the InsightFace model once. Raises FaceError with a readable message."""
     global _engine, _engine_error
     if _engine is not None:
         return _engine
@@ -48,7 +33,7 @@ def _load_engine():
             return _engine
         try:
             from insightface.app import FaceAnalysis
-        except Exception as exc:                       # package missing
+        except Exception as exc:
             _engine_error = str(exc)
             raise FaceError(
                 "Face recognition is not installed on the server. "
@@ -60,14 +45,14 @@ def _load_engine():
             engine.prepare(ctx_id=-1, det_size=(320, 320))
             _engine = engine
             return _engine
-        except Exception as exc:                       # model download / runtime problem
+        except Exception as exc:
             _engine_error = str(exc)
             raise FaceError(
                 "The face model could not start. Check the server log and try again.") from exc
 
 
+# engine_status
 def engine_status():
-    """'ready', 'error' or 'idle' - used by the settings page."""
     if _engine is not None:
         return "ready"
     if _engine_error:
@@ -75,6 +60,7 @@ def engine_status():
     return "idle"
 
 
+# _decode
 def _decode(image_bytes):
     import cv2
 
@@ -89,6 +75,7 @@ def _decode(image_bytes):
     return image
 
 
+# _descriptor
 def _descriptor(face):
     values = getattr(face, "normed_embedding", None)
     if values is None:
@@ -99,8 +86,8 @@ def _descriptor(face):
     return [round(float(v), 6) for v in values]
 
 
+# embedding
 def embedding(image_bytes):
-    """Return one face descriptor from an image, or raise FaceError."""
     engine = _load_engine()
     faces = engine.get(_decode(image_bytes))
     faces = [f for f in faces if float(f.det_score) >= MIN_DET_SCORE]
@@ -111,13 +98,8 @@ def embedding(image_bytes):
     return _descriptor(faces[0])
 
 
+# pose
 def pose(image_bytes):
-    """Estimate head yaw and face size from one camera frame.
-
-    Uses the 5 facial keypoints InsightFace already detects. ``yaw`` is the
-    nose offset from the eye midpoint, scaled by eye distance; ``span`` is the
-    eye distance in pixels, used to tell near from far.
-    """
     engine = _load_engine()
     faces = engine.get(_decode(image_bytes))
     faces = [f for f in faces if float(f.det_score) >= MIN_DET_SCORE]
@@ -142,8 +124,8 @@ def pose(image_bytes):
     return {"yaw": round(yaw, 3), "span": round(span, 1), "width": round(width, 1)}
 
 
+# similarity
 def similarity(a, b):
-    """Cosine similarity of two descriptors (-1 when they cannot be compared)."""
     try:
         left = np.asarray(a, dtype=float)
         right = np.asarray(b, dtype=float)
@@ -154,8 +136,8 @@ def similarity(a, b):
         return -1.0
 
 
+# clean_descriptors
 def clean_descriptors(user):
-    """Return only the valid descriptors stored on a user record."""
     raw = user.get("face_descriptors") or []
     if not isinstance(raw, list):
         return []
@@ -163,17 +145,13 @@ def clean_descriptors(user):
             if isinstance(item, list) and len(item) >= 64]
 
 
+# has_face
 def has_face(user):
     return bool(clean_descriptors(user))
 
 
+# enroll
 def enroll(samples):
-    """Validate camera samples and return the descriptors to save.
-
-    Each sample must contain exactly one clear face, and the samples must be
-    consistent with each other so one person cannot accidentally register a
-    mixture of different faces.
-    """
     if not samples:
         raise FaceError("No camera images were received. Please try again.")
     samples = samples[:MAX_SAMPLES]
@@ -187,13 +165,8 @@ def enroll(samples):
     return descriptors
 
 
+# identify
 def identify(users, probe):
-    """Return (user, score) for the best confident match, otherwise (None, score).
-
-    A match must pass the similarity threshold and be clearly better than the
-    second-best account, which prevents a face from being assigned to the wrong
-    user when two people look similar.
-    """
     best_user = None
     best_score = -1.0
     second_score = -1.0

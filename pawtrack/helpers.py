@@ -1,28 +1,15 @@
-"""
-PawTrack - shared helpers
-=========================
-Dates, formatting, money, file names, image uploads and template filters.
-Nothing here reads or writes the database; storage.py does that.
-"""
 import io
 import re
 import socket
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
-
 from flask import current_app, url_for
-
 from .config import (ANIMAL_PHOTO_DIR, EMAIL_RE, IMAGE_EXTS, IMG_DIR,
                      MAX_IMAGE_BYTES, UPLOAD_DIR)
-
-
-# ---------------------------------------------------------------------------
-# Paged lists (Stock and Vaccination records)
-# ---------------------------------------------------------------------------
-PAGE_SIZE = 5           # rows per page; raise it when the lists get long
-
-
+PAGE_SIZE = 5
+# Helpers
+# pager_numbers
 def pager_numbers(page, pages):
     """Page numbers to show, with None for gaps (1 2 … 9)."""
     if pages <= 1:
@@ -36,8 +23,7 @@ def pager_numbers(page, pages):
         links.append(n)
         prev = n
     return links
-
-
+# page_slice
 def page_slice(rows, wanted_page):
     """(shown_rows, page, pages) for a list of rows. Page is clamped into range."""
     pages = max(1, -(-len(rows) // PAGE_SIZE))
@@ -46,78 +32,64 @@ def page_slice(rows, wanted_page):
     except (TypeError, ValueError):
         page = 1
     return rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], page, pages
-
-
-# ---------------------------------------------------------------------------
-# Dates and formatting
-# ---------------------------------------------------------------------------
+# now_str
 def now_str():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-
+# parse_date
 def parse_date(value):
     try:
         return datetime.strptime(str(value), "%Y-%m-%d").date()
     except (ValueError, TypeError):
         return None
-
-
+# year_has_4_digits
 def year_has_4_digits(value):
     """True when a date has a 4-digit year (e.g. 2026, not 26 or 12026)."""
     if not value:
         return True
     year = str(value).strip().split("-")[0]
     return year.isdigit() and len(year) == 4
-
-
+# year_has_at_most_4_digits
 def year_has_at_most_4_digits(value):
     """True when a date's year has at most 4 digits (e.g. 2026, not 12026)."""
     if not value:
         return True
     year = str(value).strip().split("-")[0]
     return not (year.isdigit() and len(year) > 4)
-
-
+# days_until
 def days_until(date_str):
     d = parse_date(date_str)
     return (d - date.today()).days if d else None
-
-
+# valid_email
 def valid_email(value):
     return bool(EMAIL_RE.match(value or ""))
-
-
+# lan_ip
 def lan_ip():
     """Best guess of this computer's address on the local network."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("10.255.255.255", 1))       # no traffic is actually sent
+        s.connect(("10.255.255.255", 1))
         ip = s.getsockname()[0]
         s.close()
         return ip
     except OSError:
         return "127.0.0.1"
-
-
+# fmt_date
 def fmt_date(value):
     d = parse_date(value) if not isinstance(value, date) else value
     return d.strftime("%b %d, %Y") if d else "-"
-
-
+# fmt_dt
 def fmt_dt(value):
     try:
         return datetime.strptime(value, "%Y-%m-%d %H:%M:%S").strftime("%b %d, %Y %I:%M %p")
     except (ValueError, TypeError):
         return value or "-"
-
-
+# money
 def money(value):
     try:
         return "\u20b1{:,.2f}".format(float(value))
     except (ValueError, TypeError):
         return "\u20b10.00"
-
-
+# parse_money
 def parse_money(raw):
     """'150', '150.5', '1,500.00', '\u20b1150' -> Decimal pesos with 2 places. Raises ValueError."""
     text = str(raw if raw is not None else "").replace("\u20b1", "").replace(",", "").replace(" ", "").strip()
@@ -132,56 +104,45 @@ def parse_money(raw):
     if val != val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP):
         raise ValueError("more than 2 decimals")
     return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-
+# item_value
 def item_value(qty, cost):
     """Stock value in pesos, calculated with Decimal so there is no float drift."""
     return float((Decimal(str(qty)) * Decimal(str(cost))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
-
-
+# slug
 def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", str(value).lower()).strip("-")
-
-
+# _safe_cell
 def _safe_cell(value):
     """Block spreadsheet formula injection in CSV exports."""
     text = str(value)
     if text == "-":
         return value
     return "'" + text if text[:1] in ("=", "+", "-", "@") else value
-
-
-# ---------------------------------------------------------------------------
-# Image URLs
-# ---------------------------------------------------------------------------
+# item_image_url
 def item_image_url(item):
     """URL of an item's picture, or None if it has none / the file is missing."""
     name = (item or {}).get("image")
     if name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (UPLOAD_DIR / name).is_file():
         return url_for("static", filename=f"uploads/inventory/{name}")
     return None
-
-
+# item_image_url_safe
 def item_image_url_safe(item):
     """True if the item already has a picture file on disk (works outside a request)."""
     name = (item or {}).get("image")
     return bool(name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (UPLOAD_DIR / name).is_file())
-
-
+# animal_photo_url
 def animal_photo_url(animal):
     """URL of an animal's profile photo, or None if it has none / the file is missing."""
     name = (animal or {}).get("photo")
     if name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (ANIMAL_PHOTO_DIR / name).is_file():
         return url_for("static", filename=f"uploads/animals/{name}")
     return None
-
-
+# animal_photo_safe
 def animal_photo_safe(animal):
     """True if the animal already has a photo file on disk (works outside a request)."""
     name = (animal or {}).get("photo")
     return bool(name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (ANIMAL_PHOTO_DIR / name).is_file())
-
-
+# static_v
 def static_v(filename):
     """URL for a shared static file, stamped with its modification time so an
     edited stylesheet or script shows up without a hard refresh."""
@@ -190,8 +151,7 @@ def static_v(filename):
     except (OSError, TypeError):
         stamp = 0
     return url_for("static", filename=filename, v=stamp)
-
-
+# logo_url
 def logo_url():
     """The clinic's real logo if static/img/logo.(png|jpg|jpeg|webp|svg) exists, else None."""
     for ext in ("png", "jpg", "jpeg", "webp", "svg"):
@@ -199,11 +159,7 @@ def logo_url():
         if f.is_file():
             return url_for("static", filename=f"img/logo.{ext}") + f"?v={int(f.stat().st_mtime)}"
     return None
-
-
-# ---------------------------------------------------------------------------
-# Image uploads (validated and re-encoded with Pillow)
-# ---------------------------------------------------------------------------
+# process_image_bytes
 def process_image_bytes(raw, label="Product picture"):
     """Re-encode image bytes with Pillow so only real images are ever stored.
     The picture is only ever scaled DOWN with thumbnail(), which keeps its aspect ratio
@@ -212,7 +168,7 @@ def process_image_bytes(raw, label="Product picture"):
         from PIL import Image, ImageOps
         img = Image.open(io.BytesIO(raw))
         img.load()
-        img = ImageOps.exif_transpose(img)           # phone photos: respect the camera rotation
+        img = ImageOps.exif_transpose(img)
         img.thumbnail((900, 900))
         out = io.BytesIO()
         if img.mode in ("RGBA", "LA", "P"):
@@ -224,8 +180,7 @@ def process_image_bytes(raw, label="Product picture"):
         return None, None, "Pillow is not installed, so pictures cannot be uploaded. Run: pip install -r requirements.txt"
     except Exception:
         return None, None, "That file is not a valid image."
-
-
+# read_product_image
 def read_product_image(file_storage, label="Product picture"):
     """Validate an uploaded picture. Returns (bytes, ext, error). (None, None, None) = nothing uploaded."""
     if not file_storage or not file_storage.filename:
@@ -239,43 +194,35 @@ def read_product_image(file_storage, label="Product picture"):
     if len(raw) > MAX_IMAGE_BYTES:
         return None, None, f"{label} must be 100 MB or smaller."
     return process_image_bytes(raw, label)
-
-
+# store_product_image
 def store_product_image(item_id, data, ext):
     import secrets
     name = f"{item_id}-{secrets.token_hex(4)}.{ext}"
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     (UPLOAD_DIR / name).write_bytes(data)
     return name
-
-
+# store_animal_photo
 def store_animal_photo(animal_id, data, ext):
     import secrets
     name = f"{animal_id}-{secrets.token_hex(4)}.{ext}"
     ANIMAL_PHOTO_DIR.mkdir(parents=True, exist_ok=True)
     (ANIMAL_PHOTO_DIR / name).write_bytes(data)
     return name
-
-
+# delete_animal_photo
 def delete_animal_photo(name):
     if name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (ANIMAL_PHOTO_DIR / name).is_file():
         try:
             (ANIMAL_PHOTO_DIR / name).unlink()
         except OSError:
             pass
-
-
+# delete_product_image
 def delete_product_image(name):
     if name and re.match(r"^[A-Za-z0-9_.-]+$", name) and (UPLOAD_DIR / name).is_file():
         try:
             (UPLOAD_DIR / name).unlink()
         except OSError:
             pass
-
-
-# ---------------------------------------------------------------------------
-# Jinja filters and globals
-# ---------------------------------------------------------------------------
+# register_template_helpers
 def register_template_helpers(app):
     """Register the filters and globals used by every template."""
     app.add_template_filter(fmt_date, "fmt_date")

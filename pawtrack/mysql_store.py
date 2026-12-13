@@ -1,24 +1,6 @@
-"""
-PawTrack - MySQL storage backend (column-based)
-===============================================
-Every record field is a real SQL column. There is no single JSON blob: load()
-rebuilds the same list-of-dicts the app expects, and save() writes each field
-to its own column, so phpMyAdmin shows normal, readable tables.
-
-The schema is declared in FIELD_TYPES below. If the app later writes a field
-that has no column yet, save() adds the column automatically (inferred from the
-value) so no data is ever dropped.
-
-A legacy ``data`` column is only used as a read-only fallback while an old
-database is being migrated; new writes never touch it, and it is removed by the
-migration step.
-"""
 import json
 import threading
-
 import pymysql
-
-# name -> (table, primary key field, extra indexed fields)
 COLLECTIONS = {
     "animals":                ("animals",                "animal_id",        ["qr_token"]),
     "vaccinations":           ("vaccinations",           "vaccination_id",   ["animal_id"]),
@@ -31,8 +13,6 @@ COLLECTIONS = {
 }
 SETTINGS_TABLE = "settings"
 READS_TABLE = "notification_reads"
-
-# Field -> SQL kind.  bool/int/num/str/text/long/json
 FIELD_TYPES = {
     "animals": {
         "animal_name": "str", "species": "str", "breed": "str", "sex": "str",
@@ -44,7 +24,6 @@ FIELD_TYPES = {
     "users": {
         "full_name": "str", "email": "str", "role": "str", "active": "bool",
         "created_at": "str", "password_hash": "str", "reset_nonce": "str",
-        # Only face data (used for face login) is stored. No ID-derived data.
         "face_descriptors": "json", "face_enrolled_at": "str", "face_model": "str",
     },
     "vaccinations": {
@@ -87,21 +66,18 @@ FIELD_TYPES = {
         "sent_by": "str", "vaccination_id": "str",
     },
 }
-
 TYPE_SQL = {
     "bool": "TINYINT(1) NULL", "int": "BIGINT NULL", "num": "DOUBLE NULL",
     "str": "VARCHAR(191) NULL", "text": "TEXT NULL", "long": "LONGTEXT NULL",
     "json": "LONGTEXT NULL",
 }
-
 MISSING = object()
-
-
+# Database / MySQL
+# _ident
 def _ident(name):
     assert name.replace("_", "").isalnum(), name
     return f"`{name}`"
-
-
+# infer_kind
 def infer_kind(value):
     """Pick a storage type for a field that has no declared type yet."""
     if isinstance(value, bool):
@@ -116,8 +92,7 @@ def infer_kind(value):
         return "str"
     text = str(value)
     return "long" if len(text) > 190 else "str"
-
-
+# encode_value
 def encode_value(kind, value):
     """Python value -> SQL parameter."""
     if value is None:
@@ -141,8 +116,7 @@ def encode_value(kind, value):
     if kind == "json":
         return json.dumps(value, ensure_ascii=False)
     return str(value)
-
-
+# decode_value
 def decode_value(kind, value):
     """SQL parameter -> Python value. MISSING means 'leave this key out'."""
     if value is None:
@@ -159,8 +133,7 @@ def decode_value(kind, value):
         except (TypeError, ValueError):
             return None
     return value
-
-
+# schema_statements
 def schema_statements():
     """CREATE TABLE statements for a fresh database (no JSON blob column)."""
     out = []
@@ -187,9 +160,8 @@ def schema_statements():
                "  PRIMARY KEY (`user_id`, `item_key`)\n"
                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")
     return out
-
-
 class MySQLStore:
+# __init__
     def __init__(self, host="127.0.0.1", port=3306, user="root", password="",
                  database="pawtrack", connect=None):
         self.cfg = dict(host=host, port=int(port), user=user, password=password,
@@ -198,10 +170,9 @@ class MySQLStore:
         self._connect = connect or pymysql.connect
         self._conn = None
         self._local_lock = threading.RLock()
-        self._columns = {}       # name -> {column: kind}
-        self._has_data = {}      # name -> bool (legacy JSON column still present)
-
-    # ---- connection -------------------------------------------------------
+        self._columns = {}
+        self._has_data = {}
+# _db
     def _db(self):
         if self._conn is None:
             self._conn = self._connect(database=self.database, **self.cfg)
@@ -211,7 +182,7 @@ class MySQLStore:
             except Exception:
                 self._conn = self._connect(database=self.database, **self.cfg)
         return self._conn
-
+# create_database
     def create_database(self):
         conn = self._connect(**self.cfg)
         try:
@@ -221,7 +192,7 @@ class MySQLStore:
             conn.commit()
         finally:
             conn.close()
-
+# create_tables
     def create_tables(self):
         with self._local_lock:
             conn = self._db()
@@ -231,8 +202,7 @@ class MySQLStore:
                 for name in COLLECTIONS:
                     self._add_missing_columns(name, [])
             conn.commit()
-
-    # ---- schema helpers ---------------------------------------------------
+# _read_columns
     def _read_columns(self, cur, name):
         table = COLLECTIONS[name][0]
         cur.execute(
@@ -266,7 +236,7 @@ class MySQLStore:
         self._columns[name] = cols
         self._has_data[name] = has_data
         return cols
-
+# _add_missing_columns
     def _add_missing_columns(self, name, rows):
         """Add columns for declared fields and for any new field seen in `rows`."""
         table = COLLECTIONS[name][0]
@@ -287,20 +257,19 @@ class MySQLStore:
                 cols[key] = kind
             self._columns[name] = cols
         conn.commit()
-
-    # ---- load / save ------------------------------------------------------
+# load
     def load(self, name):
         with self._local_lock:
             conn = self._db()
             try:
                 with conn.cursor() as cur:
                     result = self._load(cur, name)
-                conn.commit()                       # ends the read snapshot
+                conn.commit()
                 return result
             except Exception:
                 conn.rollback()
                 raise
-
+# _load
     def _load(self, cur, name):
         if name in COLLECTIONS:
             table, _pk, _x = COLLECTIONS[name]
@@ -318,8 +287,6 @@ class MySQLStore:
                     value = decode_value(kind, row[i])
                     if value is not MISSING:
                         rec[col] = value
-                # A database that has not been migrated yet still has all its
-                # values in `data`; use it only when the real columns are empty.
                 if legacy and row[-1]:
                     filled = [k for k in names if k not in (_pk,) and rec.get(k) not in (None, "", 0, False, [], {})]
                     if not filled:
@@ -339,13 +306,13 @@ class MySQLStore:
                 out.setdefault(uid, {})[key] = at
             return out
         raise KeyError(name)
-
+# save
     def save(self, name, data):
         """Make the table match `data`: insert new, update changed, delete removed.
         All in ONE transaction after any needed schema change."""
         with self._local_lock:
             if name in COLLECTIONS:
-                self._add_missing_columns(name, data)   # DDL (implicit commit) first
+                self._add_missing_columns(name, data)
             conn = self._db()
             try:
                 with conn.cursor() as cur:
@@ -361,7 +328,7 @@ class MySQLStore:
             except Exception:
                 conn.rollback()
                 raise
-
+# _save_list
     def _save_list(self, cur, name, rows):
         table, pk, _extras = COLLECTIONS[name]
         t = f"`{table}`"
@@ -389,7 +356,7 @@ class MySQLStore:
                             vals[1:] + [key])
             else:
                 cur.execute(f"INSERT INTO {t} ({col_sql}) VALUES ({marks})", vals)
-
+# _save_settings
     def _save_settings(self, cur, data):
         cur.execute(f"SELECT `setting_key`, `setting_value` FROM `{SETTINGS_TABLE}`")
         existing = {k: v for k, v in cur.fetchall()}
@@ -403,7 +370,7 @@ class MySQLStore:
             elif existing[key] != blob:
                 cur.execute(f"UPDATE `{SETTINGS_TABLE}` SET `setting_value` = %s WHERE `setting_key` = %s",
                             (blob, key))
-
+# _save_reads
     def _save_reads(self, cur, data):
         cur.execute(f"SELECT `user_id`, `item_key`, `read_at` FROM `{READS_TABLE}`")
         existing = {(u, k): a for u, k, a in cur.fetchall()}
@@ -417,6 +384,6 @@ class MySQLStore:
             elif existing[(u, k)] != a:
                 cur.execute(f"UPDATE `{READS_TABLE}` SET `read_at` = %s WHERE `user_id` = %s AND `item_key` = %s",
                             (a, u, k))
-
+# is_empty
     def is_empty(self, name):
         return not self.load(name)

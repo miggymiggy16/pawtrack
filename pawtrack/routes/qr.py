@@ -1,6 +1,3 @@
-"""
-PawTrack - QR identification and the public animal page
-"""
 import secrets
 
 from flask import abort, flash, redirect, render_template, send_file, url_for
@@ -15,6 +12,7 @@ from .animals import get_animal_or_404
 
 @app.route("/animals/<animal_id>/qr")
 @permission_required("qr.use")
+# qr_view
 def qr_view(animal_id):
     animal = get_animal_or_404(animal_id)
     if not qr_path(animal_id).exists() and not make_qr(animal):
@@ -25,6 +23,7 @@ def qr_view(animal_id):
 
 @app.route("/animals/<animal_id>/id-tag")
 @permission_required("qr.use")
+# animal_id_tag
 def animal_id_tag(animal_id):
     animal = get_animal_or_404(animal_id)
     src = tag_qr_src(animal)
@@ -36,6 +35,7 @@ def animal_id_tag(animal_id):
 
 @app.route("/animals/<animal_id>/qr/download")
 @permission_required("qr.use")
+# qr_download
 def qr_download(animal_id):
     animal = get_animal_or_404(animal_id)
     if not qr_path(animal_id).exists():
@@ -47,6 +47,7 @@ def qr_download(animal_id):
 
 @app.route("/animals/<animal_id>/qr/regenerate", methods=["POST"])
 @permission_required("qr.use")
+# qr_regenerate
 def qr_regenerate(animal_id):
     animal = get_animal_or_404(animal_id)
     flash("QR code regenerated." if make_qr(animal) else "Could not create QR: install the 'qrcode' package.",
@@ -55,8 +56,8 @@ def qr_regenerate(animal_id):
 
 
 @app.route("/animal/<token>")
+# public_animal
 def public_animal(token):
-    """Public page opened when someone scans the QR. Shows NO owner details."""
     animal = next((a for a in load("animals") if secrets.compare_digest(a.get("qr_token", ""), token)), None)
     if not animal:
         abort(404)

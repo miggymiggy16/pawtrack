@@ -16,9 +16,10 @@
   {% if can('inventory.manage') %}<section class="card"><h2>Change stock</h2>
     <form method="post" action="{{ url_for('inventory_stock', item_id=i.item_id) }}">{{ csrf() }}
       <div class="field"><label for="transaction_type">Transaction</label><select id="transaction_type" name="transaction_type">
-        <option>Stock In</option><option>Stock Out</option><option>Adjustment</option></select></div>
+        <option value="Stock Out">Stock Out</option>
+        <option value="Adjustment">Adjustment</option></select></div>
       <div class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" min="0" step="1" required><small>For Adjustment, enter the NEW total quantity counted.</small></div>
-      <div class="field"><label for="reason">Reason <span class="req">*</span></label><input id="reason" name="reason" placeholder="e.g. delivery received, used in surgery, recount" required></div>
+      <div class="field"><label for="reason">Reason <span class="req">*</span></label><input id="reason" name="reason" placeholder="e.g. damaged, broken, missing" required></div>
       <button class="btn" type="submit">Save stock change</button></form></section>{% else %}<section class="card"><h2>{{ 'Before you vaccinate' if i.category == 'Vaccines' else 'Stock information' }}</h2><p class="muted">This is view-only stock information. {% if i.category == 'Vaccines' %}Recording a vaccination with this vaccine selected deducts the dose automatically; expired or empty stock cannot be used.{% else %}Stock is managed by administrators.{% endif %}</p>{% if i.category == 'Vaccines' %}<a class="btn" href="{{ url_for('vaccination_new') }}">Record vaccination</a>{% endif %}</section>{% endif %}
 </div>
 {% if can('inventory.history') %}<section class="card"><h2>Transaction history</h2>

@@ -1,6 +1,3 @@
-"""
-PawTrack - vaccination records
-"""
 import secrets
 from datetime import date
 
@@ -18,9 +15,8 @@ from ..services.vaccinations import all_vax_rows
 from ..storage import edit, get_settings, load, lock, next_id
 
 
-# ---------- vaccinations ----------
+# vaccine_stock_options
 def vaccine_stock_options(current_id=""):
-    """Vaccine inventory items offered on the vaccination form (the currently linked one is always kept)."""
     out = []
     for i in enriched_inventory():
         if i["category"] != "Vaccines":
@@ -30,8 +26,8 @@ def vaccine_stock_options(current_id=""):
     return sorted(out, key=lambda i: i["item_name"].lower())
 
 
+# vaccination_stock_of
 def vaccination_stock_of(record):
-    """(inventory_item_id, quantity) that a saved vaccination record has deducted. Old records: ('', 0)."""
     try:
         qty = int(record.get("quantity_used", 0) or 0)
     except (TypeError, ValueError):
@@ -40,11 +36,11 @@ def vaccination_stock_of(record):
     return (item_id, qty) if item_id and qty > 0 else ("", 0)
 
 
+# validate_vaccination
 def validate_vaccination(form):
     f = {k: form.get(k, "").strip() for k in
          ("animal_id", "vaccine_name", "date_administered", "next_due_date", "notes")}
     errors = []
-    # Optional link to vaccine stock. With no item chosen, no stock is touched.
     f["inventory_item_id"] = form.get("inventory_item_id", "").strip()
     f["form_token"] = form.get("form_token", "").strip()[:40]
     raw_qty = form.get("quantity_used", "").strip() or "1"
@@ -83,6 +79,7 @@ def validate_vaccination(form):
 
 @app.route("/vaccinations")
 @permission_required("vaccinations.view")
+# vaccinations
 def vaccinations():
     args = {k: request.args.get(k, "").strip()
             for k in ("animal_id", "q", "status", "vaccine", "due_from", "due_to")}
@@ -93,8 +90,7 @@ def vaccinations():
         args["due_from"] = ""
     if not due_to:
         args["due_to"] = ""
-    rows = all_vax_rows()                      # read-only: viewing never touches stock
-    # Summary cards always describe ALL records (not the filtered list)
+    rows = all_vax_rows()
     counts = {"total": len(rows)}
     for s_ in ("Completed", "Upcoming", "Due Today", "Overdue"):
         counts[s_] = sum(1 for r in rows if r["status"] == s_)
@@ -102,6 +98,7 @@ def vaccinations():
                              key=str.lower)
     q = args["q"].lower()
 
+# match
     def match(r):
         if args["animal_id"] and r["animal_id"] != args["animal_id"]:
             return False
@@ -122,7 +119,6 @@ def vaccinations():
         return True
 
     filtered = [r for r in rows if match(r)]
-    # Most urgent first (Overdue, Due Today, Upcoming by due date), then history by newest
     urgency = {"Overdue": 0, "Due Today": 1, "Upcoming": 2}
     filtered.sort(key=lambda r: (r["date_administered"], r["vaccination_id"]), reverse=True)
     filtered.sort(key=lambda r: (urgency.get(r["status"], 3),
@@ -139,6 +135,7 @@ def vaccinations():
 
 @app.route("/vaccinations/new", methods=["GET", "POST"])
 @permission_required("vaccinations.create")
+# vaccination_new
 def vaccination_new():
     animals = sorted(load("animals"), key=lambda a: a["animal_id"])
     form = {"animal_id": request.args.get("animal_id", ""), "date_administered": date.today().isoformat()}
@@ -149,10 +146,10 @@ def vaccination_new():
                 flash(e, "error")
         else:
             user = current_user()["username"]
-            with lock:                                  # one step: stock check, deduction and save
+            with lock:
                 existing = next((v for v in load("vaccinations")
                                  if form["form_token"] and v.get("form_token") == form["form_token"]), None)
-                if existing:                             # same form sent twice: do NOT record or deduct again
+                if existing:
                     flash(f"This vaccination was already recorded as {existing['vaccination_id']}. "
                           "Nothing was deducted a second time.", "warning")
                     return redirect(safe_next(request.form.get("next"),
@@ -167,7 +164,7 @@ def vaccination_new():
                         with edit("vaccinations") as vs:
                             form.update({"vaccination_id": new_id, "created_at": now_str(), "created_by": user})
                             vs.append(form)
-                    except Exception:                    # could not save: give the doses back, then report
+                    except Exception:
                         adjust_vaccine_stock(new_stock, ("", 0), {**form, "vaccination_id": new_id}, user)
                         raise
                     msg = "Vaccination recorded."
@@ -183,8 +180,8 @@ def vaccination_new():
                            suggestions=VACCINE_SUGGESTIONS, stock_items=vaccine_stock_options(form.get("inventory_item_id", "")))
 
 
+# maybe_email_update
 def maybe_email_update(vacc_form):
-    """If the 'email owner' box was ticked, send a Vaccination Updated email and report honestly."""
     if not request.form.get("email_owner"):
         return
     animal = next((a for a in load("animals") if a["animal_id"] == vacc_form["animal_id"]), None)
@@ -203,6 +200,7 @@ def maybe_email_update(vacc_form):
 
 @app.route("/vaccinations/<vacc_id>/edit", methods=["GET", "POST"])
 @permission_required("vaccinations.edit")
+# vaccination_edit
 def vaccination_edit(vacc_id):
     record = next((v for v in load("vaccinations") if v["vaccination_id"] == vacc_id), None)
     if not record:
@@ -225,7 +223,7 @@ def vaccination_edit(vacc_id):
                 if err:
                     flash(err, "error")
                 else:
-                    form.pop("form_token", None)         # the original token stays on the record
+                    form.pop("form_token", None)
                     try:
                         with edit("vaccinations") as vs:
                             for i, v in enumerate(vs):
@@ -248,6 +246,7 @@ def vaccination_edit(vacc_id):
 
 @app.route("/vaccinations/<vacc_id>/delete", methods=["POST"])
 @admin_required
+# vaccination_delete
 def vaccination_delete(vacc_id):
     record = next((v for v in load("vaccinations") if v["vaccination_id"] == vacc_id), None)
     if not record:

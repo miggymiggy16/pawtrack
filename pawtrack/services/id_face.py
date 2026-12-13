@@ -1,8 +1,3 @@
-"""PawTrack - face detection and matching for identity verification.
-
-Shared with the OCR module and the Settings identity wizard. Only numeric face
-descriptors are stored; captured images are never persisted.
-"""
 import os
 
 import numpy as np
@@ -15,29 +10,25 @@ VERIFICATION_DIR = UPLOAD_DIR.parent / "verifications"
 VERIFICATION_DIR.mkdir(parents=True, exist_ok=True)
 
 
+# detect_face_on_id
 def detect_face_on_id(image_bytes):
-    """Return (embedding, crop_bytes) for the face found on the ID image."""
     try:
         from .face import embedding as face_embedding
     except Exception:
         return None, None
-    # embedding() requires exactly one face; ID photos usually one face.
     try:
         desc = face_embedding(image_bytes)
     except Exception:
         return None, None
-    # crop face using insightface bbox for display
     crop = None
     try:
         import cv2
         from insightface.app import FaceAnalysis
-        # reuse face module's engine loader
         from .face import _load_engine
         engine = _load_engine()
         img = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_COLOR)
         if img is None:
             return None, None
-        # downscale for memory
         h, w = img.shape[:2]
         if max(h, w) > 640:
             scale = 640 / max(h, w)
@@ -59,11 +50,10 @@ def detect_face_on_id(image_bytes):
     return desc, crop
 
 
-
+# match_faces
 def match_faces(id_descriptor, captured_descriptor):
     if not id_descriptor or not captured_descriptor:
         return False, -1.0
     from .face import similarity
     score = similarity(id_descriptor, captured_descriptor)
     return (score >= FACE_MATCH_THRESHOLD), float(score)
-

@@ -83,28 +83,7 @@
         {% block topbar_search %}{% endblock %}
         <div class="tb-clock" aria-label="Current time">{{ icon('clock') }}<span id="tbClock">&nbsp;</span></div>
         {{ theme_toggle() }}
-        {% if can('notifications.view') %}{% set nb = unread_count() %}
-        <div class="notif-wrap">
-          <button class="bell" type="button" id="notifBtn" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifications{% if nb %}, {{ nb }} unread{% endif %}" title="Notifications">{{ icon('bell') }}{% if nb %}<span class="bell-n">{{ nb }}</span>{% endif %}</button>
-          <div class="notif-panel" id="notifPanel" hidden>
-            {% set feed = notification_feed() %}
-            {% if feed %}
-              {% for x in feed[:8] %}
-              <button type="button" class="notif-item{{ ' notif-unread' if x.unread }}" data-notif-key="{{ x.key }}" data-notif-url="{{ x.url or '' }}" data-notif-unread="{{ 1 if x.unread else 0 }}">
-                <span class="nt-ico">{{ icon(x.icon) }}</span>
-                <div class="notif-body">
-                  <div class="notif-title">{{ x.title }}</div>
-                  <div class="notif-meta">{{ x.meta }}</div>
-                </div>
-                {% if x.unread %}<span class="nt-dot"></span>{% endif %}
-              </button>
-              {% endfor %}
-            {% else %}
-              <div class="notif-empty">No notifications yet.</div>
-            {% endif %}
-          </div>
-        </div>
-        {% endif %}
+
       </div>
     </header>
     <main class="content">
@@ -113,7 +92,7 @@
       {% endif %}{% endwith %}
       {% block content %}{% endblock %}
     </main>
-    <div class="footer">Light Animal Clinic &middot; {{ clinic.name }}{% if clinic.phone %} &middot; {{ clinic.phone }}{% endif %}</div>
+    <div class="footer">{{ clinic.name }} &middot; {{ clinic.address }}{% if clinic.phone %} &middot; {{ clinic.phone }}{% endif %}</div>
   </div>
 </div>
 <!-- Mobile bottom navigation (swipeable) — shown on every page at <=700px -->

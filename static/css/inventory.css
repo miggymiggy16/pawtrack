@@ -624,6 +624,7 @@ body.inv-page .iv-sel select:focus {
 }
 .iv-modal-actions {
   display: flex;
+  gap: 10px;
   justify-content: flex-end;
   margin-top: 16px;
   padding-top: 14px;

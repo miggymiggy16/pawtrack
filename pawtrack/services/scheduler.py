@@ -1,23 +1,3 @@
-"""
-PawTrack - automatic vaccination reminder scheduler
-===================================================
-Runs the SAME reminder engine as the admin's "Run reminder check" button,
-but on a daily timer, so reminder emails go out without anyone clicking.
-
-Start it once from app.py. It is a daemon thread, so it never blocks the
-server from shutting down. Every run happens inside a Flask app context
-because the vaccination status cache lives in Flask's ``g``.
-
-Optional .env settings (all have working defaults):
-  PAWTRACK_REMINDERS_ENABLED=0      turn the scheduler off (default: on)
-  PAWTRACK_REMINDER_HOUR=8          hour of the daily check, 0-23 (default: 8)
-  PAWTRACK_REMINDER_MINUTE=0        minute of the daily check (default: 0)
-  PAWTRACK_REMINDERS_IMMEDIATE=1    also run once right at startup (default: off)
-
-Duplicate emails are impossible: run_notification_check() records a
-reminder key for each (vaccination, type, due date) and skips keys already
-sent, so running every day only sends NEW reminders.
-"""
 import os
 import threading
 from datetime import datetime, timedelta
@@ -27,14 +7,15 @@ _STARTED = False
 _LOCK = threading.Lock()
 
 
+# _flag
 def _flag(name, default=False):
-    """Read a boolean environment setting."""
     raw = os.getenv(name)
     if raw is None or not raw.strip():
         return default
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
+# _number
 def _number(name, default, low, high):
     try:
         return max(low, min(high, int(os.getenv(name, default))))
@@ -42,8 +23,8 @@ def _number(name, default, low, high):
         return default
 
 
+# seconds_until_next_run
 def seconds_until_next_run(now=None):
-    """Seconds from ``now`` until the next scheduled daily hour/minute."""
     now = now or datetime.now()
     target = now.replace(hour=_number("PAWTRACK_REMINDER_HOUR", 8, 0, 23),
                          minute=_number("PAWTRACK_REMINDER_MINUTE", 0, 0, 59),
@@ -53,8 +34,8 @@ def seconds_until_next_run(now=None):
     return (target - now).total_seconds()
 
 
+# run_once
 def run_once(app, by="scheduler"):
-    """Run one reminder check. Returns its summary dict, or None if skipped."""
     from ..storage import get_settings
     from .email import mail_config, run_notification_check
 
@@ -73,6 +54,7 @@ def run_once(app, by="scheduler"):
     return summary
 
 
+# _loop
 def _loop(app):
     if _flag("PAWTRACK_REMINDERS_IMMEDIATE"):
         try:
@@ -92,8 +74,8 @@ def _loop(app):
             print(f"[PawTrack][Reminders] Check failed: {type(exc).__name__}: {exc}")
 
 
+# start_reminder_scheduler
 def start_reminder_scheduler(app):
-    """Start the background thread once. Safe to call more than once."""
     global _STARTED
     with _LOCK:
         if _STARTED:
@@ -112,6 +94,6 @@ def start_reminder_scheduler(app):
     return thread
 
 
+# stop_reminder_scheduler
 def stop_reminder_scheduler():
-    """Signal the thread to stop (mainly useful for tests/shutdown)."""
     _STOP.set()

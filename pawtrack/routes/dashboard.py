@@ -1,6 +1,3 @@
-"""
-PawTrack - role dashboards and the activity log
-"""
 from datetime import date, timedelta
 
 from flask import redirect, render_template, request
@@ -18,10 +15,10 @@ from ..services.notifications import notification_feed
 from ..services.vaccinations import all_vax_rows, animal_vax_info
 from ..storage import get_settings, load
 
-# ---------- role dashboards: helpers (everything is read from the saved records) ----------
 PERIOD_CHOICES = [(7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (365, "Last 12 months")]
 
 
+# _period_days
 def _period_days():
     try:
         days = int(request.args.get("days", "30"))
@@ -30,25 +27,27 @@ def _period_days():
     return days if days in dict(PERIOD_CHOICES) else 30
 
 
+# _in_range
 def _in_range(value, start, end):
     d = parse_date(str(value or "")[:10])
     return bool(d) and start <= d <= end
 
 
+# _pct_change
 def _pct_change(now, before):
-    """Trend only when the previous period has data to compare with (never invented)."""
     return round((now - before) / before * 100) if before > 0 else None
 
 
 @app.route("/")
 @login_required
+# dashboard
 def dashboard():
-    """One entry point: send each signed-in user to the dashboard for their stored role."""
     return redirect(role_home())
 
 
 @app.route("/admin/dashboard")
 @admin_required
+# admin_dashboard
 def admin_dashboard():
     ctx = dashboard_context()
     days = _period_days()
@@ -73,7 +72,6 @@ def admin_dashboard():
     received.sort(key=lambda t: t["datetime"], reverse=True)
     low_items = [i for i in vaccines if i["stock_status"] in ("Low Stock", "Out of Stock")]
 
-    # analytics overview
     n_months = 12 if days == 365 else 6
     months = month_labels(n_months)
     monthly = {}
@@ -120,10 +118,11 @@ def admin_dashboard():
 
 @app.route("/staff/dashboard")
 @login_required
+# staff_dashboard
 def staff_dashboard():
     me = current_user()
     if me["role"] != "staff":
-        return redirect(role_home())          # administrators use their own dashboard
+        return redirect(role_home())
     ctx = dashboard_context()
     today = date.today()
     items = enriched_inventory()
@@ -132,6 +131,7 @@ def staff_dashboard():
     overdue = sorted((r for r in rows if r["status"] == "Overdue"), key=lambda r: (r.get("next_due_date") or "", r["animal_id"]))
     upcoming = sorted((r for r in rows if r["status"] in ("Due Today", "Upcoming")),
                       key=lambda r: (r.get("next_due_date") or "", r["animal_id"]))
+# with_days
     def with_days(r):
         d = parse_date(str(r.get("next_due_date") or "")[:10])
         return {**r, "days": (d - today).days if d else 0}
@@ -158,6 +158,7 @@ def staff_dashboard():
 
 @app.route("/activity")
 @permission_required("activity.view")
+# activity_log
 def activity_log():
     q = request.args.get("q", "").strip().lower()
     rows = [e for e in activity_entries()

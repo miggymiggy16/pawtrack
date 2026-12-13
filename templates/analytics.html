@@ -34,9 +34,9 @@
 </div>
 <h2>Sales</h2>
 <div class="grid g2">
-  <section class="card"><h3>Monthly sales</h3><div class="chart-box"><canvas id="c13"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
+  <section class="card"><h3>Monthly sales</h3><div class="chart-box"><canvas id="c13"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales-monthly') }}" data-modal-form data-modal-title="Monthly Sales">{{ icon('chart') }}View Report</a></div></section>
   <section class="card"><h3>Sales by payment method</h3><div class="chart-box"><canvas id="c14"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
-  <section class="card"><h3>Top items sold</h3><div class="chart-box"><canvas id="c15"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='sales') }}" data-modal-form data-modal-title="Sales Report">{{ icon('chart') }}View Report</a></div></section>
+  <section class="card"><h3>Top items sold</h3><div class="chart-box"><canvas id="c15"></canvas></div><div class="actions" style="margin-top:14px"><a class="btn sm" href="{{ url_for('analytics_report', key='top-items') }}" data-modal-form data-modal-title="Top Items Sold">{{ icon('chart') }}View Report</a></div></section>
 </div>
 {% endblock %}
 {% block scripts %}
