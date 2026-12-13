@@ -1899,8 +1899,8 @@ body::before{
   :root[data-theme="light"] body{background:#F6F5F1;background-image:none}
   :root[data-theme="dark"] body{background:#15243C;background-image:none}
   body::before{display:none}
-  .app,.pos-page .app{margin:0;height:auto;min-height:100vh;border:0;border-radius:0;
-    background:var(--surface);box-shadow:none;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .app,.pos-page .app{margin:0;height:auto;min-height:100vh;border:1px solid var(--shell-line);border-radius:var(--shell-radius);
+    background:var(--surface);box-shadow:none;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
   :root[data-theme="light"] .app,
   :root[data-theme="light"] .pos-page .app{background:#F6F5F1}
   .main,.pos-page .main{margin-left:0;height:auto;overflow:visible}
