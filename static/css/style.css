@@ -1624,6 +1624,14 @@ body.po-resizing,body.po-resizing *{cursor:col-resize!important}
 .af-page .phone-country-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .af-page .phone-country-row select{min-width:0;flex:1;background:#F6F5F2;border-color:#E2E0DA;border-radius:11px;padding:11px 10px}
 .af-page .phone-dial-code{flex:none;padding:10px 12px;border:1px solid #E2E0DA;border-radius:11px;background:#F6F5F2;color:var(--navy);font-weight:700}
+/* Dark theme: the phone row keeps its own light fill in the rules above, so give it
+   dark surfaces and readable text instead of inheriting the global white text. */
+:root[data-theme="dark"] .af-page .phone-country-row select,
+:root[data-theme="dark"] .af-page .phone-dial-code,
+:root[data-theme="dark"] .af-page #owner_mobile{
+  background:#1B2A40;border-color:rgba(255,255,255,.18);color:#EAF0F8}
+:root[data-theme="dark"] .af-page .phone-country-row select option{background:#1B2A40;color:#EAF0F8}
+:root[data-theme="dark"] .af-page .phone-dial-code{border-color:rgba(255,255,255,.18)}
 .af-page #owner_mobile{width:100%}
 .af-page #owner_mobile_help{display:block;margin-top:5px;color:var(--muted);font-size:.72rem;line-height:1.4}
 
