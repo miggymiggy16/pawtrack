@@ -119,6 +119,14 @@ class TestPages(unittest.TestCase):
             with self.subTest(path=path):
                 r = self.client.get(path, headers={'Authorization': AUTH})
                 self.assertEqual(r.status_code, 200, f'{path} -> {r.status_code}')
+    def test_animal_form_offers_dog_breeds_and_custom_entry(self):
+        response = self.client.get('/animals/new', headers={'Authorization': AUTH})
+        self.assertIn(b'<datalist id="dog-breeds">', response.data)
+        self.assertIn(b'<option value="Golden Retriever">', response.data)
+        self.assertIn(b'<option value="Other">', response.data)
+        self.assertIn(b'type any breed directly', response.data)
+        self.assertIn(b'id="owner_mobile_region"', response.data)
+        self.assertIn(b'id="owner_mobile_code"', response.data)
     def test_all_analytics_reports_render(self):
         keys = ['species', 'ownership', 'sex', 'breed', 'status', 'monitoring',
                 'trends', 'vaccines', 'coverage-species', 'coverage-ownership',
@@ -149,6 +157,41 @@ class TestUserValidation(unittest.TestCase):
         self.assertIn(msg, errors)
         _, own_errors = validate_user(form, existing=owner)
         self.assertNotIn(msg, own_errors)
+class TestAnimalBreedValidation(unittest.TestCase):
+    def test_standard_and_custom_breeds_are_preserved(self):
+        from pawtrack.routes.animals import validate_animal
+        for breed in ('Golden Retriever', 'Aspin mix'):
+            with self.subTest(breed=breed):
+                form = {'animal_name': 'Bella', 'species': 'Dog', 'breed': breed,
+                        'sex': 'Unknown', 'ownership_status': 'Stray'}
+                validated, errors = validate_animal(form)
+                self.assertEqual(errors, [])
+                self.assertEqual(validated['breed'], breed)
+class TestOwnerPhoneValidation(unittest.TestCase):
+    def owner_form(self, phone, region='PH'):
+        return {'animal_name': 'Bella', 'species': 'Dog', 'breed': 'Aspin',
+                'sex': 'Unknown', 'ownership_status': 'Owned',
+                'owner_name': 'Juan Dela Cruz', 'owner_email': 'juan@example.com',
+                'owner_mobile': phone, 'owner_mobile_region': region}
+    def test_philippine_local_and_international_numbers_normalize_once(self):
+        from pawtrack.routes.animals import validate_animal
+        for value in ('09171234567', '+639171234567'):
+            with self.subTest(value=value):
+                validated, errors = validate_animal(self.owner_form(value))
+                self.assertEqual(errors, [])
+                self.assertEqual(validated['owner_mobile'], '+639171234567')
+    def test_selected_country_normalizes_number_and_rejects_invalid_input(self):
+        from pawtrack.routes.animals import validate_animal
+        validated, errors = validate_animal(self.owner_form('2025550123', 'US'))
+        self.assertEqual(errors, [])
+        self.assertEqual(validated['owner_mobile'], '+12025550123')
+        _, errors = validate_animal(self.owner_form('12345', 'US'))
+        self.assertIn('Enter a valid phone number for the selected country.', errors)
+    def test_existing_phone_values_select_country_and_keep_local_input(self):
+        from pawtrack.phone import phone_input_details
+        self.assertEqual(phone_input_details('09171234567'), ('PH', '917 123 4567'))
+        self.assertEqual(phone_input_details('+12025550123'), ('US', '202-555-0123'))
+        self.assertEqual(phone_input_details('09171234567', 'XX'), ('PH', '917 123 4567'))
 class TestIdentityValidation(unittest.TestCase):
     def test_no_id_data_is_stored(self):
         from pawtrack.storage import load

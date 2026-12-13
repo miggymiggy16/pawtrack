@@ -9,6 +9,8 @@ from ..extensions import app
 from ..helpers import (animal_photo_url, delete_animal_photo, now_str,
                        pager_numbers, parse_date, read_product_image, store_animal_photo,
                        valid_email, year_has_at_most_4_digits)
+from ..phone import (normalize_phone, phone_country_choices, phone_examples,
+                     phone_input_details)
 from ..security import (admin_required, current_user, permission_required,
                         safe_next)
 from ..services.inventory import adjust_vaccine_stock
@@ -19,6 +21,7 @@ from ..storage import edit, issue_animal_id, load, lock
 BREED_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")
 AGE_RE = re.compile(r"^\d{1,2}(?:\.\d)?$")
+<<<<<<< HEAD
 MOBILE_RE = re.compile(r"^09\d{9}$")
 
 
@@ -34,6 +37,8 @@ def get_breeds_by_species():
     return {k: sorted(v) for k, v in result.items()}
 
 
+=======
+>>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 # validate_animal
 def validate_animal(form, existing=None):
     f = {k: form.get(k, "").strip() for k in
@@ -59,8 +64,12 @@ def validate_animal(form, existing=None):
             errors.append("Owner name is required for owned animals.")
         elif not NAME_RE.match(f["owner_name"]):
             errors.append("Owner name must contain letters only.")
-        if f["owner_mobile"] and not MOBILE_RE.match(f["owner_mobile"]):
-            errors.append("Owner mobile number must be 11 digits starting with 09 (e.g. 09171234567).")
+        phone_region = form.get("owner_mobile_region", "PH").strip().upper()
+        normalized_phone = normalize_phone(f["owner_mobile"], phone_region)
+        if normalized_phone is None:
+            errors.append("Enter a valid phone number for the selected country.")
+        else:
+            f["owner_mobile"] = normalized_phone
         if not f["owner_email"]:
             errors.append("Owner email is required for owned animals.")
         elif not valid_email(f["owner_email"]):
@@ -151,12 +160,15 @@ def animals_list():
 # animal_new
 def animal_new():
     form = {"ownership_status": "Owned", "registration_date": date.today().isoformat()}
+    phone_region = "PH"
     if request.method == "POST":
+        phone_region = request.form.get("owner_mobile_region", "PH").strip().upper()
         form, errors = validate_animal(request.form)
         img, ext, img_err = read_product_image(request.files.get("photo"), "Animal photo")
         if img_err:
             errors.append(img_err)
         if errors:
+            form["owner_mobile"] = request.form.get("owner_mobile", "").strip()
             for e in errors:
                 flash(e, "error")
         else:
@@ -170,9 +182,17 @@ def animal_new():
             flash(f"{form['animal_name']} was registered with Animal ID {form['animal_id']}." +
                   ("" if made else " QR image could not be created: install the 'qrcode' package."), "success")
             return redirect(safe_next(request.form.get("next"), url_for("animal_view", animal_id=form["animal_id"])))
+<<<<<<< HEAD
     return render_template("animal_form.html", form=form, editing=False, species=SPECIES_CHOICES,
                            today=date.today().isoformat(),
                            breeds_by_species=get_breeds_by_species())
+=======
+    phone_region, phone_value = phone_input_details(form.get("owner_mobile", ""), phone_region)
+    return render_template("animal_form.html", form={**form, "owner_mobile": phone_value},
+                           phone_region=phone_region, phone_countries=phone_country_choices(),
+                           phone_examples=phone_examples(),
+                           species=SPECIES_CHOICES, editing=False, today=date.today().isoformat())
+>>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 
 
 @app.route("/animals/<animal_id>")
@@ -190,11 +210,13 @@ def animal_edit(animal_id):
     animal = get_animal_or_404(animal_id)
     form = dict(animal)
     if request.method == "POST":
+        phone_region = request.form.get("owner_mobile_region", "PH").strip().upper()
         form, errors = validate_animal(request.form, existing=animal)
         img, ext, img_err = read_product_image(request.files.get("photo"), "Animal photo")
         if img_err:
             errors.append(img_err)
         if errors:
+            form["owner_mobile"] = request.form.get("owner_mobile", "").strip()
             for e in errors:
                 flash(e, "error")
         else:
@@ -213,10 +235,23 @@ def animal_edit(animal_id):
                 delete_animal_photo(old_photo)
             flash("Animal record updated.", "success")
             return redirect(url_for("animal_view", animal_id=animal_id))
+    if request.method == "GET":
+        phone_region, phone_value = phone_input_details(form.get("owner_mobile", ""))
+    else:
+        phone_value = form.get("owner_mobile", "")
+        phone_region, phone_value = phone_input_details(phone_value, phone_region)
+    form["owner_mobile"] = phone_value
     form["photo_url"] = animal_photo_url(animal)
+<<<<<<< HEAD
     return render_template("animal_form.html", form=form, editing=True, species=SPECIES_CHOICES,
                            today=date.today().isoformat(),
                            breeds_by_species=get_breeds_by_species())
+=======
+    return render_template("animal_form.html", form=form, phone_region=phone_region,
+                           phone_countries=phone_country_choices(), phone_examples=phone_examples(),
+                           editing=True,
+                           species=SPECIES_CHOICES, today=date.today().isoformat())
+>>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
 
 
 @app.route("/animals/<animal_id>/photo", methods=["POST"])

@@ -27,12 +27,34 @@
       <div class="fi-col">
         <div class="field"><label class="lbl" for="animal_name">{{ icon('paw') }}Animal name <span class="req">*</span></label>
           <input id="animal_name" name="animal_name" value="{{ form.animal_name }}" placeholder="e.g. Bella" required></div>
+<<<<<<< HEAD
         <div class="field"><label class="lbl" for="breed">{{ icon('bone') }}Breed <span class="req">*</span></label>
           <select id="breed" name="breed" required disabled data-current="{{ form.breed or '' }}">
             <option value="">Choose a species first...</option>
           </select>
           <small class="field-hint">Choose a species first to see available breeds.</small>
 </div>
+=======
+        <div class="field"><label class="lbl" for="breed">{{ icon('bone') }}Breed</label>
+          <input id="breed" name="breed" value="{{ form.breed }}" placeholder="Choose or type a breed" list="dog-breeds" pattern="[A-Za-z .'\-]+" title="Letters only (spaces, dot, hyphen allowed)">
+          <datalist id="dog-breeds">
+            <option value="Affenpinscher"><option value="Afghan Hound"><option value="Airedale Terrier">
+            <option value="Akita"><option value="Alaskan Malamute"><option value="American Bulldog">
+            <option value="Australian Shepherd"><option value="Beagle"><option value="Belgian Malinois">
+            <option value="Bichon Frise"><option value="Border Collie"><option value="Boston Terrier">
+            <option value="Boxer"><option value="Bulldog"><option value="Bull Terrier">
+            <option value="Cane Corso"><option value="Cavalier King Charles Spaniel"><option value="Chihuahua">
+            <option value="Chow Chow"><option value="Cocker Spaniel"><option value="Dachshund">
+            <option value="Doberman Pinscher"><option value="French Bulldog"><option value="German Shepherd">
+            <option value="Golden Retriever"><option value="Great Dane"><option value="Jack Russell Terrier">
+            <option value="Labrador Retriever"><option value="Maltese"><option value="Mixed Breed">
+            <option value="Pomeranian"><option value="Poodle"><option value="Pug">
+            <option value="Rottweiler"><option value="Samoyed"><option value="Shih Tzu">
+            <option value="Siberian Husky"><option value="Yorkshire Terrier"><option value="Aspin">
+            <option value="Other">
+          </datalist>
+          <small>For dogs, choose a suggestion; select Other or type any breed directly.</small></div>
+>>>>>>> 8a50f433c5013996661690d85c1d2b0346c4c21f
         <div class="field"><label class="lbl" for="age">{{ icon('calendar') }}Age</label>
           <input id="age" name="age" value="{{ form.age }}" placeholder="e.g. 2" inputmode="numeric" pattern="\d{1,2}(\.\d)?" maxlength="4" title="Numbers only, maximum 2 digits (e.g. 2 or 12.5)"></div>
         <div class="field"><label class="lbl" for="registration_date">{{ icon('calendar') }}Registration date</label>
@@ -72,7 +94,15 @@
       <div class="field"><label class="lbl" for="owner_name">{{ icon('user') }}Owner name</label>
         <input id="owner_name" name="owner_name" value="{{ form.owner_name }}" placeholder="e.g. Juan Dela Cruz" pattern="[A-Za-z .'\-]+" title="Letters only"></div>
       <div class="field"><label class="lbl" for="owner_mobile">{{ icon('phone') }}Owner mobile number</label>
-        <input id="owner_mobile" name="owner_mobile" value="{{ form.owner_mobile }}" placeholder="e.g. 09171234567" inputmode="numeric" pattern="09\d{9}" maxlength="11" title="11 digits starting with 09 (e.g. 09171234567)"></div>
+        <div class="phone-country-row">
+          <select id="owner_mobile_region" name="owner_mobile_region" aria-label="Phone country" data-selected="{{ phone_region }}">
+            <option value="PH">🇵🇭 Philippines (+63)</option>
+          </select>
+          <span id="owner_mobile_code" class="phone-dial-code" aria-hidden="true">+63</span>
+        </div>
+        <input id="owner_mobile" name="owner_mobile" type="tel" value="{{ form.owner_mobile }}" placeholder="Enter local number" inputmode="tel" autocomplete="tel-national" aria-describedby="owner_mobile_help">
+        <small id="owner_mobile_help">Choose a country and enter its local number. Existing +63 and 0-prefixed numbers are supported.</small>
+      </div>
     </div>
     <div class="field"><label class="lbl" for="owner_email">{{ icon('mail') }}Owner email <span class="req">*</span></label>
       <input id="owner_email" name="owner_email" type="email" value="{{ form.owner_email }}" placeholder="e.g. juan@email.com" required><small>Required for owned animals &mdash; used to send vaccination reminders.</small></div>
@@ -87,6 +117,7 @@
 </form>
 {% endblock %}
 {% block scripts %}
+<script>window.PAWTRACK_PHONE_COUNTRIES = {{ phone_countries|tojson }}; window.PAWTRACK_PHONE_EXAMPLES = {{ phone_examples|tojson }};</script>
 <script src="{{ url_for('static', filename='js/animal_form.js') }}"></script>
 <script>
 (function () {

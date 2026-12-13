@@ -9,6 +9,77 @@
     { id: 'owner_mobile',  strip: /[^0-9 +\-]/g,      hint: 'Owner mobile number: numbers only.' }
   ];
 
+  var species = document.getElementById('species');
+  var breed = document.getElementById('breed');
+  if (species && breed) {
+    function updateBreedSuggestions() {
+      if (species.value === 'Dog') breed.setAttribute('list', 'dog-breeds');
+      else breed.removeAttribute('list');
+    }
+
+    species.addEventListener('change', updateBreedSuggestions);
+    breed.addEventListener('change', function () {
+      if (breed.value === 'Other') {
+        breed.value = '';
+        breed.focus();
+      }
+    });
+    updateBreedSuggestions();
+  }
+
+  var phoneCountry = document.getElementById('owner_mobile_region');
+  var phoneCode = document.getElementById('owner_mobile_code');
+  var phoneInput = document.getElementById('owner_mobile');
+  if (phoneCountry && phoneCode && phoneInput) {
+    var dialCodes = {};
+    (window.PAWTRACK_PHONE_COUNTRIES || []).forEach(function (country) {
+      dialCodes[country[0]] = country[1];
+    });
+
+    function countryName(region) {
+      try {
+        return new Intl.DisplayNames(['en'], { type: 'region' }).of(region) || region;
+      } catch (e) {
+        return region;
+      }
+    }
+
+    function countryFlag(region) {
+      return region.toUpperCase().replace(/./g, function (letter) {
+        return String.fromCodePoint(letter.charCodeAt(0) + 127397);
+      });
+    }
+
+    function updatePhoneCountry() {
+      var region = phoneCountry.value;
+      phoneCode.textContent = '+' + (dialCodes[region] || 63);
+      var example = (window.PAWTRACK_PHONE_EXAMPLES || {})[region];
+      phoneInput.placeholder = example || 'Enter local number';
+    }
+
+    (window.PAWTRACK_PHONE_COUNTRIES || []).forEach(function (country) {
+      var region = country[0];
+      var option = null;
+      Array.prototype.some.call(phoneCountry.options, function (candidate) {
+        if (candidate.value === region) {
+          option = candidate;
+          return true;
+        }
+        return false;
+      });
+      if (!option) {
+        option = document.createElement('option');
+        phoneCountry.appendChild(option);
+      }
+      option.value = region;
+      option.textContent = countryFlag(region) + ' ' + countryName(region) +
+        ' (+' + country[1] + ')';
+    });
+    phoneCountry.value = phoneCountry.getAttribute('data-selected') || 'PH';
+    phoneCountry.addEventListener('change', updatePhoneCountry);
+    updatePhoneCountry();
+  }
+
   function noteFor(input) {
     var note = input.parentNode.querySelector('.input-error');
     if (!note) {
