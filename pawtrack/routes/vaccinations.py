@@ -57,10 +57,15 @@ def validate_vaccination(form):
         item = next((i for i in load("inventory") if i["item_id"] == f["inventory_item_id"]), None)
         if not item or item.get("category") != "Vaccines":
             errors.append("Please choose a vaccine from the inventory list, or leave it as 'Do not deduct'.")
+
+    # Auto-fill the vaccine name from the linked stock item when not provided.
+    if item and not f["vaccine_name"]:
+        f["vaccine_name"] = item["item_name"]
+
+    if not f["inventory_item_id"] and not f["vaccine_name"]:
+        errors.append("Vaccine name is required.")
     if not any(a["animal_id"] == f["animal_id"] for a in load("animals")):
         errors.append("Please choose a registered animal.")
-    if not f["vaccine_name"]:
-        errors.append("Vaccine name is required.")
     if not year_has_at_most_4_digits(f["date_administered"]):
         errors.append("Date administered year must have at most 4 digits.")
     if not year_has_at_most_4_digits(f["next_due_date"]):

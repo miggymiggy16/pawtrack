@@ -11,9 +11,9 @@
       <select id="animal_id" name="animal_id" required data-animal-search><option value="">Choose an animal...</option>
       {% for a in animals %}<option value="{{ a.animal_id }}" data-name="{{ a.animal_name }}" data-species="{{ a.species }}" data-breed="{{ a.breed or '' }}" data-owner="{{ a.owner_name if a.ownership_status == 'Owned' else 'Stray (no owner)' }}" {{ 'selected' if form.animal_id==a.animal_id }}>{{ a.animal_id }} - {{ a.animal_name }} ({{ a.species }})</option>{% endfor %}</select>
       <small>Type an Animal ID (e.g. PT-0003) or the animal's name, then pick from the list.</small></div>
-    <div class="field"><label for="vaccine_name">Vaccine name <span class="req">*</span></label><input id="vaccine_name" name="vaccine_name" list="vlist" value="{{ form.vaccine_name }}" required><datalist id="vlist">{% for v in suggestions %}<option value="{{ v }}">{% endfor %}</datalist></div>
+    <div class="field"><label for="vaccine_name">Vaccine name</label><input id="vaccine_name" name="vaccine_name" list="vlist" value="{{ form.vaccine_name }}"><datalist id="vlist">{% for v in suggestions %}<option value="{{ v }}">{% endfor %}</datalist><small>Picked from the vaccine stock above, or type a name for off-stock records.</small></div>
     <div class="field"><label for="date_administered">Date administered <span class="req">*</span></label><input id="date_administered" name="date_administered" type="date" max="{{ today }}" value="{{ form.date_administered }}" required></div>
-    <div class="field"><label for="next_due_date">Next due date</label><input id="next_due_date" name="next_due_date" type="date" data-allow-future value="{{ form.next_due_date }}"><small>Leave empty if no booster is needed.</small></div>
+    <div class="field"><label for="next_due_date">Next due date</label><input id="next_due_date" name="next_due_date" type="date" min="{{ today }}" data-allow-future value="{{ form.next_due_date }}"><small>Leave empty if no booster is needed. Past dates are disabled.</small></div>
     <div class="field"><label for="inventory_item_id">Vaccine stock used</label>
       <select id="inventory_item_id" name="inventory_item_id" data-stock-link><option value="">Do not deduct from inventory</option>
       {% for i in stock_items %}<option value="{{ i.item_id }}" data-name="{{ i.item_name }}" {{ 'selected' if form.inventory_item_id==i.item_id }} {{ 'disabled' if not i.usable }}>{{ i.item_name }} &mdash; {{ i.quantity }} {{ i.unit }}{% if i.expiry_status=='Expired' %} (expired){% elif i.quantity<=0 %} (out of stock){% elif i.expiry_status=='Expiring Soon' %} (expiring soon){% endif %}</option>{% endfor %}</select>
@@ -24,4 +24,29 @@
   <div class="check"><input type="checkbox" id="email_owner" name="email_owner" value="1"><label for="email_owner">Email the owner about this update (records the result in Notifications)</label></div>
   <div class="actions"><button class="btn" type="submit">{{ 'Save changes' if editing else 'Save vaccination' }}</button><a class="btn ghost" href="{{ url_for('vaccinations') }}" data-fm-close>Cancel</a></div>
 </form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var stockSelect = document.getElementById('inventory_item_id');
+  var vaccineName = document.getElementById('vaccine_name');
+  if (!stockSelect || !vaccineName) return;
+
+  function autofill() {
+    var opt = stockSelect.options[stockSelect.selectedIndex];
+    if (!opt) return;
+    var name = opt.getAttribute('data-name');
+    var value = stockSelect.value;
+    // Auto-fill from the selected stock item; leave custom entries untouched.
+    if (value && name && name !== 'Do not deduct from inventory' && !vaccineName.value) {
+      vaccineName.value = name;
+    }
+  }
+
+  stockSelect.addEventListener('change', autofill);
+  // On load, fill in only if the name is empty (preserves existing/custom names on edit).
+  if (!vaccineName.value) autofill();
+})();
+</script>
 {% endblock %}
