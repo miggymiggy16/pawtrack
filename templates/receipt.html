@@ -29,4 +29,8 @@
 {% if can('pos.manage') and s.status != 'Voided' %}<form class="card no-print" method="post" action="{{ url_for('sale_void', sale_id=s.sale_id) }}" data-confirm="Void sale {{ s.sale_id }}? Its products go back to stock and it stops counting as revenue." style="max-width:420px">{{ csrf() }}
   <h2>Void this sale</h2><div class="field"><label for="reason">Reason <span class="req">*</span></label><input id="reason" name="reason" maxlength="100" required placeholder="e.g. wrong item, customer cancelled"></div>
   <button class="btn danger" type="submit">Void sale</button></form>{% endif %}
+{% if return_eligible %}<form class="card no-print" method="get" action="{{ url_for('sale_return', sale_id=s.sale_id) }}" style="max-width:420px;margin-top:10px">
+  <h2 style="font-size:1rem;color:var(--royal)">{{ icon('return') }}Return items</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin:6px 0">Refund items from this sale back to stock. Only sales within 7 days can be returned.</p>
+  <button class="btn" type="submit">{{ icon('return') }}Start return</button></form>{% endif %}
 {% endblock %}

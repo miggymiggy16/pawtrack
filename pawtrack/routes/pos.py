@@ -8,10 +8,10 @@ from flask import (Response, abort, flash, jsonify, redirect, render_template,
 
 from ..config import PAYMENT_METHODS
 from ..extensions import app
-from ..helpers import _safe_cell, now_str, parse_date
+from ..helpers import _safe_cell, money, now_str, parse_date
 from ..security import (can, current_user, login_required,
                         permission_required)
-from ..services.pos import (create_sale, filter_sales, pos_catalog,
+from ..services.pos import (create_return, create_sale, filter_sales, pos_catalog,
                             sale_summary, void_sale)
 from ..storage import edit, get_settings, load, next_id
 
@@ -97,7 +97,10 @@ def sale_receipt(sale_id):
             abort(403)
     elif not can("pos.data"):
         abort(403)
-    return render_template("receipt.html", s=sale, is_new=bool(request.args.get("new")) and can("pos.use"))
+    return render_template("receipt.html", s=sale, is_new=bool(request.args.get("new")) and can("pos.use"),
+                           return_eligible=can("pos.use") and sale.get("status") == "Completed"
+                           and sale.get("type") != "return"
+                           and (lambda d: d and (date.today() - d).days <= 7)(parse_date(sale.get("date"))))
 
 
 @app.route("/sales")
@@ -167,3 +170,49 @@ def sale_void(sale_id):
         err = void_sale(sale_id, reason, current_user())
         flash(err or f"{sale_id} was voided and its products were returned to stock.", "error" if err else "success")
     return redirect(url_for("sale_receipt", sale_id=sale_id))
+
+
+@app.route("/sales/<sale_id>/return", methods=["GET", "POST"])
+@permission_required("pos.use")
+# sale_return
+def sale_return(sale_id):
+    original = next((s for s in load("pos_sales") if s["sale_id"] == sale_id), None)
+    if not original:
+        abort(404)
+    if original.get("status") != "Completed":
+        abort(400, "Only completed sales can be returned.")
+    orig_date = parse_date(original.get("date"))
+    if not orig_date or (date.today() - orig_date).days > 7:
+        abort(400, "Returns are only allowed within 7 days of the sale date.")
+
+    if request.method == "POST":
+        reason = request.form.get("return_reason", "").strip()[:100]
+        if not reason:
+            flash("Please give a reason for the return.", "error")
+            return redirect(url_for("sale_return", sale_id=sale_id))
+
+        return_lines = []
+        for key, val in request.form.items():
+            if key.startswith("return_qty_"):
+                item_id = key[len("return_qty_"):]
+                try:
+                    qty = int(val)
+                except ValueError:
+                    continue
+                if qty > 0:
+                    return_lines.append({"item_id": item_id, "qty": qty})
+
+        if not return_lines:
+            flash("Select at least one item to return.", "error")
+            return redirect(url_for("sale_return", sale_id=sale_id))
+
+        err, ret_sale = create_return(sale_id, return_lines, reason, current_user())
+        if err:
+            flash(err, "error")
+            return redirect(url_for("sale_return", sale_id=sale_id))
+
+        flash(f"Return {ret_sale['sale_id']} recorded. Refund: "
+              f"{money(abs(ret_sale['total']))} back to customer.", "success")
+        return redirect(url_for("sale_receipt", sale_id=ret_sale["sale_id"], new=1))
+
+    return render_template("pos_return.html", original=original)

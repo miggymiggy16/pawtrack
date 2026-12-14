@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf, icon %}
+{% block title %}Return items — Sale {{ original.sale_id }}{% endblock %}
+{% block body_class %}pos-return-page{% endblock %}
+
+{% block content %}
+<div class="page-head no-print"><div>
+  <h1>{{ icon('return') }}Return items</h1>
+  <p class="mono-s">Original sale: <b>{{ original.sale_id }}</b> &middot; {{ original.datetime|fmt_dt }}
+    &middot; {{ original.total|money }}</p>
+</div>
+<div class="actions">
+  <a class="btn ghost" href="{{ url_for('sale_receipt', sale_id=original.sale_id) }}">{{ icon('x') }}Cancel</a>
+</div></div>
+
+<form class="card" method="post">{{ csrf() }}
+  <div class="field full"><label for="return_reason">Reason for return <span class="req">*</span></label>
+    <input id="return_reason" name="return_reason" maxlength="100" required
+           placeholder="e.g. wrong item, expired, customer changed mind"></div>
+
+  <h2 style="margin:14px 0 8px;font-size:.95rem;color:var(--muted)">{{ icon('box') }}Items to return</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Item</th><th>Price each</th><th>Sold qty</th><th>Return qty</th><th>Refund</th>
+      </tr></thead>
+      <tbody>
+      {% for ln in original.items %}
+      <tr>
+        <td>{{ ln.name }}<br><small>{{ ln.category }} &middot; {{ ln.qty }} {{ ln.unit }} sold</small></td>
+        <td class="nowrap">{{ ln.unit_price|money }}</td>
+        <td class="nowrap">{{ ln.qty }}</td>
+        <td>
+          <input type="number" name="return_qty_{{ ln.item_id }}" min="0" max="{{ ln.qty }}" step="1"
+                 value="0" style="width:70px">
+        </td>
+        <td class="nowrap mono-ref" id="refund_{{ loop.index0 }}">₱0.00</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="field full" style="margin-top:12px">
+    <strong>Total refund: <span id="totalRefund" style="color:var(--royal)">₱0.00</span></strong>
+  </div>
+
+  <div class="actions" style="margin-top:10px">
+    <button class="btn danger" type="submit">{{ icon('return') }}Process return</button>
+    <a class="btn ghost" href="{{ url_for('sale_receipt', sale_id=original.sale_id) }}">Cancel</a>
+  </div>
+</form>
+
+<script>
+(function () {
+  'use strict';
+  var total = 0;
+  var rows = document.querySelectorAll('table tbody tr');
+  rows.forEach(function (row, i) {
+    var qtyInput = row.querySelector('input[name^="return_qty_"]');
+    var priceCell = row.children[1];
+    var refundCell = row.children[4];
+    var maxQty = parseInt(qtyInput.max, 10);
+    var unitPrice = parseFloat(priceCell.textContent.replace(/[^0-9.]/g, ''));
+
+    function update() {
+      var q = parseInt(qtyInput.value, 10) || 0;
+      if (q < 0) q = 0;
+      if (q > maxQty) q = maxQty;
+      qtyInput.value = q;
+      var refund = (unitPrice * q).toFixed(2);
+      refundCell.textContent = '₱' + refund.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    qtyInput.addEventListener('input', function () {
+      update();
+      refreshTotal();
+    });
+    update();
+  });
+
+  function refreshTotal() {
+    var sum = 0;
+    document.querySelectorAll('table tbody tr').forEach(function (row) {
+      var cell = row.children[4];
+      sum += parseFloat(cell.textContent.replace(/[^0-9.]/g, '') || 0);
+    });
+    document.getElementById('totalRefund').textContent = '₱' + sum.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+})();
+</script>
+{% endblock %}

@@ -4,7 +4,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from ..config import (MAX_SALE_LINES, MAX_SALE_QTY, PAYMENT_METHODS, VAT_PERCENT,
                       VAT_RATE)
-from ..helpers import fmt_date, item_image_url, money, now_str, parse_money
+from ..helpers import (fmt_date, item_image_url, money, now_str, parse_date,
+                       parse_money)
 from ..storage import edit, get_settings, load, lock, next_id
 from .inventory import add_transaction, expiry_status
 
@@ -191,9 +192,121 @@ def void_sale(sale_id, reason, user):
     return None
 
 
+# create_return
+def create_return(original_sale_id, return_lines, reason, user):
+    """Return items from a completed sale. return_lines: list of {item_id, qty}.
+    Only allowed within 7 days of the original sale date."""
+    with lock:
+        sales = load("pos_sales")
+        original = next((s for s in sales if s["sale_id"] == original_sale_id), None)
+        if not original:
+            return "Original sale not found.", None
+        if original.get("status") != "Completed":
+            return "Only completed sales can be returned.", None
+        orig_date = parse_date(original.get("date"))
+        if not orig_date:
+            return "Original sale has no valid date.", None
+        if (date.today() - orig_date).days > 7:
+            return "Returns are only allowed within 7 days of the sale date.", None
+
+        original_items = {ln["item_id"]: ln for ln in original.get("items", [])}
+
+        # Track quantities already returned from this sale (prevent double returns)
+        already_returned = {}
+        for s in sales:
+            if s.get("returned_from") == original_sale_id and s.get("status") == "Completed":
+                for ln in s.get("items", []):
+                    already_returned[ln["item_id"]] = already_returned.get(ln["item_id"], 0) + ln["qty"]
+
+        refund_lines = []
+        refund_total = Decimal("0")
+        for rl in return_lines:
+            item_id = rl["item_id"]
+            qty = int(rl["qty"])
+            if qty < 1:
+                return "Each return line needs a valid quantity (1 or more).", None
+            orig = original_items.get(item_id)
+            if not orig:
+                return f"Item '{orig.get('name', item_id)}' was not in the original sale.", None
+            remaining = orig["qty"] - already_returned.get(item_id, 0)
+            if qty > remaining:
+                return (f"Cannot return {qty} {orig['unit']} of {orig['name']}; "
+                        f"only {remaining} left to return."), None
+
+            line_price = Decimal(str(orig["unit_price"]))
+            line_total = line_price * qty
+            # Pro-rate the original discount across returned lines
+            if original["subtotal"] > 0:
+                discount_ratio = Decimal(str(original["discount"])) / Decimal(str(original["subtotal"]))
+                line_total = line_total * (1 - discount_ratio)
+            line_total = _q(line_total)
+
+            refund_lines.append({
+                "kind": "product", "item_id": item_id,
+                "name": orig["name"], "category": orig["category"],
+                "unit": orig["unit"], "qty": qty,
+                "unit_price": float(line_price),
+                "line_total": float(line_total),
+                "unit_cost": float(orig.get("unit_cost", 0))
+            })
+            refund_total += line_total
+
+        if not refund_lines:
+            return "Nothing to return.", None
+
+        # Restock inventory
+        moves = []
+        inventory = {i["item_id"]: i for i in load("inventory")}
+        with edit("inventory") as items:
+            by_id = {i["item_id"]: i for i in items}
+            for rl in refund_lines:
+                it = by_id.get(rl["item_id"])
+                if not it:
+                    continue
+                before = it["quantity"]
+                it["quantity"], it["last_updated"] = before + rl["qty"], now_str()
+                moves.append((dict(it), rl["qty"], before, before + rl["qty"]))
+
+        vat = vat_included(refund_total)
+        sale_id = next_id("RET", sales, "sale_id", 5)
+        return_sale = {
+            "sale_id": sale_id, "datetime": now_str(), "date": date.today().isoformat(),
+            "cashier": user["username"], "cashier_name": user.get("full_name") or user["username"],
+            "customer_name": original.get("customer_name", ""),
+            "animal_id": original.get("animal_id", ""),
+            "animal_name": original.get("animal_name", ""),
+            "items": refund_lines, "subtotal": float(refund_total), "discount": 0.0,
+            "discount_reason": "", "total": -float(refund_total),
+            "vat": float(vat), "vat_rate": VAT_PERCENT,
+            "cost_total": 0.0, "payment_method": original.get("payment_method", "Cash"),
+            "reference": f"Return of {original_sale_id}: {reason[:60]}",
+            "amount_tendered": 0.0, "change": 0.0,
+            "status": "Completed", "form_token": "",
+            "type": "return", "returned_from": original_sale_id,
+            "return_reason": reason[:100]
+        }
+
+        try:
+            with edit("pos_sales") as rows:
+                rows.append(return_sale)
+        except Exception:
+            with edit("inventory") as items:
+                by_id = {i["item_id"]: i for i in items}
+                for it, qty, before, after in moves:
+                    if it["item_id"] in by_id:
+                        by_id[it["item_id"]]["quantity"] = before
+            raise
+
+        for it, qty, before, after in moves:
+            add_transaction(it, "Stock In", qty,
+                            f"Returned to stock: POS return {sale_id} of {original_sale_id}",
+                            before, after, user["username"], sale_id=sale_id, source="pos")
+    return None, return_sale
+
+
 # sale_summary
 def sale_summary(sales):
-    done = [s for s in sales if s.get("status") != "Voided"]
+    done = [s for s in sales if s.get("status") != "Voided" and s.get("type") != "return"]
     total = sum((Decimal(str(s["total"])) for s in done), Decimal("0"))
     discount = sum((Decimal(str(s["discount"])) for s in done), Decimal("0"))
     cost = sum((Decimal(str(s.get("cost_total", 0))) for s in done), Decimal("0"))
