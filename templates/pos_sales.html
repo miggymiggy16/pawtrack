@@ -97,8 +97,8 @@
       <td>{% for ln in s['items'][:2] %}{{ ln.qty }} &times; {{ ln.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if s['items']|length > 2 %} <span class="muted">+{{ s['items']|length - 2 }} more</span>{% endif %}</td>
       <td class="nowrap">{{ s.total|money }}</td>
       <td>{{ s.payment_method }}</td>
-      <td>{{ badge('Voided' if s.status == 'Voided' else 'Completed') }}</td>
-      <td><a class="btn sm ghost" href="{{ url_for('sale_receipt', sale_id=s.sale_id) }}">{{ icon('receipt') }}Receipt</a></td>
+      <td>{{ badge('Returned' if s.get('type') == 'return' else ('Voided' if s.status == 'Voided' else 'Completed')) }}</td>
+      <td><a class="btn sm ghost" href="{{ url_for('sale_receipt', sale_id=s.sale_id) }}">{{ icon('receipt') }}Receipt</a>{% if s.get('type') == 'return' %}<br><small class="muted">Return of {{ s.returned_from }}</small>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>

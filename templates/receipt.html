@@ -8,8 +8,10 @@
     {% else %}<a class="btn ghost" href="{{ url_for('sales_list') }}">Back to sales</a>{% endif %}</div></div>
 {% if is_new %}<div class="flash success no-print"><span>Sale {{ s.sale_id }} recorded. Give the customer their change: <b>{{ s.change|money }}</b>.</span></div>{% endif %}
 {% if s.status == 'Voided' %}<div class="notice warn no-print" role="alert"><b>VOIDED</b> by {{ s.voided_by }} on {{ s.voided_at|fmt_dt }}. Reason: {{ s.void_reason }}. Products were returned to stock.</div>{% endif %}
+{% if s.get('type') == 'return' %}<div class="notice info no-print" role="alert"><b>RETURN</b> of {{ s.returned_from }} &middot; {{ s.return_reason }} &middot; Refund {{ abs(s.total)|money }} back to customer. Products were returned to stock.</div>{% endif %}
 <article class="receipt">
   {% if s.status == 'Voided' %}<div class="rc-void">VOIDED</div>{% endif %}
+  {% if s.get('type') == 'return' %}<div class="rc-return">RETURN</div>{% endif %}
   <header><b>{{ clinic.name }}</b>{% if clinic.address %}<div>{{ clinic.address }}</div>{% endif %}{% if clinic.phone %}<div>{{ clinic.phone }}</div>{% endif %}
     <div class="rc-title">OFFICIAL SALES RECEIPT</div></header>
   <dl class="rc-meta"><div><dt>Receipt no.</dt><dd>{{ s.sale_id }}</dd></div><div><dt>Date</dt><dd>{{ s.datetime|fmt_dt }}</dd></div>

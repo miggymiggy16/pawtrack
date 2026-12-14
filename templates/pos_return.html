@@ -25,7 +25,7 @@
         <th>Item</th><th>Price each</th><th>Sold qty</th><th>Return qty</th><th>Refund</th>
       </tr></thead>
       <tbody>
-      {% for ln in original.items %}
+      {% for ln in original["items"] %}
       <tr>
         <td>{{ ln.name }}<br><small>{{ ln.category }} &middot; {{ ln.qty }} {{ ln.unit }} sold</small></td>
         <td class="nowrap">{{ ln.unit_price|money }}</td>

@@ -36,6 +36,21 @@ def get_breeds_by_species():
     return {k: sorted(v) for k, v in result.items()}
 
 
+@app.route("/animals/phone-check")
+@permission_required("animals.create")
+def phone_check():
+    """Strict per-country mobile check used by the register form.
+
+    Returns {"valid": true} when `number` parses as a valid phone number for
+    the chosen `region` (default PH), else {"valid": false}.
+    """
+    region = (request.args.get("region") or "PH").strip().upper()
+    number = (request.args.get("number") or "").strip()
+    if not number:
+        return jsonify({"valid": True})
+    return jsonify({"valid": normalize_phone(number, region) is not None})
+
+
 # validate_animal
 def validate_animal(form, existing=None):
     f = {k: form.get(k, "").strip() for k in
