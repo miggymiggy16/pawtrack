@@ -36,6 +36,24 @@
       dialCodes[country[0]] = country[1];
     });
 
+    // Per-country digit limits and on-the-fly spacing. PH = 10 digits starting
+    // with 9, shown as 991 681 7189; the user cannot type past the limit.
+    // Countries not listed fall back to a generous default so nothing is blocked
+    // client-side before the strict server check runs.
+    var PHONE_LIMITS = {
+      PH: { maxDigits: 10, pattern: /^9\d{9}$/, groups: [3, 3, 4],
+            hint: 'Philippine mobile: exactly 10 digits starting with 9 (e.g. 991 681 7189).' },
+      US: { maxDigits: 10, pattern: /^[2-9]\d{9}$/, groups: [3, 3, 4],
+            hint: 'US mobile: exactly 10 digits (e.g. 415 555 2671).' },
+      CA: { maxDigits: 10, pattern: /^[2-9]\d{9}$/, groups: [3, 3, 4],
+            hint: 'Canadian mobile: exactly 10 digits (e.g. 416 555 2671).' },
+      GB: { maxDigits: 11, pattern: /^7\d{10}$/, groups: [5, 6],
+            hint: 'UK mobile: exactly 11 digits starting with 7 (e.g. 7700 900123).' },
+      AU: { maxDigits: 10, pattern: /^4\d{9}$/, groups: [4, 3, 3],
+            hint: 'Australian mobile: exactly 10 digits starting with 4 (e.g. 0400 123 456).' }
+    };
+    var DEFAULT_MAX = 15;
+
     function countryName(region) {
       try {
         return new Intl.DisplayNames(['en'], { type: 'region' }).of(region) || region;
@@ -50,11 +68,102 @@
       });
     }
 
+    function limitFor(region) {
+      return PHONE_LIMITS[region] ||
+        { maxDigits: DEFAULT_MAX, pattern: null, groups: null, hint: '' };
+    }
+
+    function digitsOnly(value) {
+      return (value || '').replace(/\D/g, '');
+    }
+
+    function countDigitsBefore(str, pos) {
+      var count = 0;
+      for (var i = 0; i < pos && i < str.length; i++) {
+        if (str[i] >= '0' && str[i] <= '9') count++;
+      }
+      return count;
+    }
+
+    function positionAfterNDigits(formatted, n) {
+      var count = 0;
+      for (var i = 0; i < formatted.length; i++) {
+        if (formatted[i] >= '0' && formatted[i] <= '9') {
+          count++;
+          if (count === n) return i + 1;
+        }
+      }
+      return formatted.length;
+    }
+
+    function formatDigits(digits, groups) {
+      if (!groups || groups.length === 0) return digits;
+      var parts = [], i = 0;
+      for (var g = 0; g < groups.length; g++) {
+        if (i >= digits.length) break;
+        var take = Math.min(groups[g], digits.length - i);
+        parts.push(digits.slice(i, i + take));
+        i += take;
+      }
+      if (i < digits.length) parts.push(digits.slice(i));
+      return parts.join(' ');
+    }
+
+    function enforceLimit() {
+      var rule = limitFor(phoneInput.getAttribute('data-region') || phoneCountry.value || 'PH');
+      var oldCaret = Math.max(0, phoneInput.selectionStart || 0);
+      var oldValue = phoneInput.value;
+      var raw = digitsOnly(oldValue);
+      if (raw.length > rule.maxDigits) raw = raw.slice(0, rule.maxDigits);
+      var formatted = formatDigits(raw, rule.groups);
+      if (formatted !== oldValue) {
+        var nDigits = countDigitsBefore(oldValue, oldCaret);
+        var newCaret = positionAfterNDigits(formatted, Math.min(nDigits, raw.length));
+        phoneInput.value = formatted;
+        try {
+          phoneInput.setSelectionRange(newCaret, newCaret);
+        } catch (e) { /* older browsers */ }
+      }
+      if (raw.length && rule.pattern && !rule.pattern.test(raw)) {
+        flash(phoneInput, rule.hint || 'Invalid number for this country.');
+      } else {
+        flash(phoneInput, '');
+      }
+      phoneInput.setCustomValidity('');
+    }
+
     function updatePhoneCountry() {
       var region = phoneCountry.value;
       phoneCode.textContent = '+' + (dialCodes[region] || 63);
       var example = (window.PAWTRACK_PHONE_EXAMPLES || {})[region];
       phoneInput.placeholder = example || 'Enter local number';
+      phoneInput.setAttribute('data-region', region);
+      enforceLimit();
+    }
+
+    // Strict per-country check: the number must be valid for the chosen country.
+    function checkPhoneStrict() {
+      var region = phoneInput.getAttribute('data-region') || phoneCountry.value || 'PH';
+      var number = digitsOnly(phoneInput.value);
+      if (!number) {
+        flash(phoneInput, '');
+        phoneInput.setCustomValidity('');
+        return;
+      }
+      fetch('/animals/phone-check?region=' + encodeURIComponent(region) +
+            '&number=' + encodeURIComponent(number), { credentials: 'include' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.valid) {
+            flash(phoneInput, '');
+            phoneInput.setCustomValidity('');
+          } else {
+            flash(phoneInput, 'Not a valid ' + region + ' mobile number.');
+            phoneInput.setCustomValidity('Invalid number for ' + region);
+          }
+        }).catch(function () {
+          // Fail closed: the server re-validates strictly on submit.
+        });
     }
 
     (window.PAWTRACK_PHONE_COUNTRIES || []).forEach(function (country) {
@@ -77,6 +186,8 @@
     });
     phoneCountry.value = phoneCountry.getAttribute('data-selected') || 'PH';
     phoneCountry.addEventListener('change', updatePhoneCountry);
+    phoneInput.addEventListener('input', enforceLimit);
+    phoneInput.addEventListener('blur', checkPhoneStrict);
     updatePhoneCountry();
   }
 
